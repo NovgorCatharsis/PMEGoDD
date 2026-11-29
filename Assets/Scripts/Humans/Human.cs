@@ -3,7 +3,6 @@ using UnityEngine;
 
 public class Human : MonoBehaviour
 {
-    [SerializeField] private Profession profession;
     [SerializeField] private float speed = 0.04f;
     [SerializeField] private float wanderRadius = 0.25f;
     [SerializeField] private Vector2 idleTime = new Vector2(1f, 4f);
@@ -14,9 +13,23 @@ public class Human : MonoBehaviour
     [SerializeField] private float fleeRadius = 0.15f;
     [SerializeField] private float fleeSpeedMultiplier = 2.5f;
 
+    [SerializeField] private string idleState = "Idle";
+    [SerializeField] private string walkState = "Walk";
+    [SerializeField] private string runState = "Run";
+    [SerializeField] private string grabState = "Grab";
+    [SerializeField] private float animFade = 0.15f;
+
+    private enum Anim
+    {
+        Idle,
+        Walk,
+        Run,
+        Grab
+    }
+
     private static readonly int AgeId = Shader.PropertyToID("_age");
 
-    public Profession Profession => profession;
+    public Profession Profession { get; private set; }
     public int Era { get; set; } = 1;
     public float Radius => radius;
     public bool IsHeld => held;
@@ -25,6 +38,9 @@ public class Human : MonoBehaviour
     private Colony colony;
     private Renderer body;
     private Material material;
+    private Animator animator;
+    private readonly int[] animHashes = new int[4];
+    private Anim currentAnim;
     private Vector3 target;
     private bool walking;
     private bool held;
@@ -39,9 +55,21 @@ public class Human : MonoBehaviour
         colony.RegisterHuman(this);
         colony.Ticked += OnColonyTick;
 
-        body = GetComponent<MeshRenderer>();
+        if (TryGetComponent<Builder>(out _)) Profession = Profession.Builder;
+        else if (TryGetComponent<Researcher>(out _)) Profession = Profession.Researcher;
+        else Profession = Profession.Citizen;
+
+        body = GetComponentInChildren<SkinnedMeshRenderer>();
         material = body.material;
         material.SetFloat(AgeId, 0f);
+
+        animator = GetComponentInChildren<Animator>();
+        if (animator != null) animator.applyRootMotion = false;
+
+        animHashes[(int)Anim.Idle] = Animator.StringToHash(idleState);
+        animHashes[(int)Anim.Walk] = Animator.StringToHash(walkState);
+        animHashes[(int)Anim.Run] = Animator.StringToHash(runState);
+        animHashes[(int)Anim.Grab] = Animator.StringToHash(grabState);
 
         idleTimer = Random.Range(idleTime.x, idleTime.y);
     }
@@ -65,7 +93,7 @@ public class Human : MonoBehaviour
         {
             walking = false;
             idleTimer = 0.5f;
-            Flee(away);
+            SetAnim(Flee(away) ? Anim.Run : Anim.Idle);
         }
         else if (walking)
         {
@@ -73,11 +101,22 @@ public class Human : MonoBehaviour
         }
         else
         {
+            SetAnim(Anim.Idle);
+
             idleTimer -= Time.deltaTime;
             if (idleTimer <= 0f) PickTarget();
         }
 
         Separate();
+    }
+
+    private void SetAnim(Anim anim)
+    {
+        if (anim == currentAnim) return;
+
+        currentAnim = anim;
+        if (animator != null)
+            animator.CrossFadeInFixedTime(animHashes[(int)anim], animFade);
     }
 
     private bool TryFlee(out Vector3 away)
@@ -97,13 +136,15 @@ public class Human : MonoBehaviour
         return true;
     }
 
-    private void Flee(Vector3 dir)
+    // Returns false when there is no plane to run onto
+    private bool Flee(Vector3 dir)
     {
         Vector3 next = transform.position + dir * (speed * fleeSpeedMultiplier * Time.deltaTime);
-        if (!overseer.GroundAt(next, out Vector3 ground)) return;
+        if (!overseer.GroundAt(next, out Vector3 ground)) return false;
 
         Face(dir);
         transform.position = ground;
+        return true;
     }
 
     private void Walk()
@@ -118,6 +159,8 @@ public class Human : MonoBehaviour
             StartIdle();
             return;
         }
+
+        SetAnim(Anim.Walk);
 
         Vector3 dir = to / dist;
         Face(dir);
@@ -223,7 +266,12 @@ public class Human : MonoBehaviour
     public void SetHeld(bool value)
     {
         held = value;
-        if (value) return;
+
+        if (value)
+        {
+            SetAnim(Anim.Grab);
+            return;
+        }
 
         if (overseer.GroundAt(transform.position, out Vector3 ground))
             transform.position = ground;
@@ -235,5 +283,6 @@ public class Human : MonoBehaviour
     {
         walking = false;
         idleTimer = Random.Range(idleTime.x, idleTime.y);
+        SetAnim(Anim.Idle);
     }
 }

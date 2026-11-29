@@ -17,7 +17,11 @@ public class EldritchGod : MonoBehaviour
     [SerializeField] private float taskTimeMinutes = 3f;
     
     [SerializeField] private int[] progressToNextStage = { 1, 2, 3 };
-
+    
+    [SerializeField] private float animFade = 0.15f;
+    private readonly string _feedOpenState = "Feed_Open";
+    private readonly string _feedCloseState = "Feed_Close";
+    
     public int Stage { get; private set; } = 1;
     
     public int NextStageThreshold => Stage <= progressToNextStage.Length ? progressToNextStage[Stage - 1] : 0;
@@ -37,6 +41,10 @@ public class EldritchGod : MonoBehaviour
     private int growth;
     private float multiplier = 1f;
     private int tasksCompleted = 0;
+    private Animator animator;
+    private bool mouthOpen;
+    private int feedOpenHash;
+    private int feedCloseHash;
 
     private void Awake()
     {
@@ -45,6 +53,10 @@ public class EldritchGod : MonoBehaviour
 
         colony = Overseer.Instance.Colony;
         colony.EraChanged += OnEraChanged;
+
+        feedOpenHash = Animator.StringToHash(_feedOpenState);
+        feedCloseHash = Animator.StringToHash(_feedCloseState);
+        RefreshAnimator();
     }
 
     private void Start()
@@ -96,26 +108,27 @@ public class EldritchGod : MonoBehaviour
         {
             multiplier += multiplierStep;
             tasksCompleted++;
-            if (tasksCompleted >= NextStageThreshold) // REWRITE NORMALLY
+            if (tasksCompleted >= NextStageThreshold) // REWRITE NORMALLY LATER
             {
                 if (Stage == 1)
                 {
-                    var monster1 = GetChildGameObject(gameObject, "AR_monster_stage_1");
-                    var monster2 = GetChildGameObject(gameObject, "AR_monster_stage_2");
+                    var monster1 = GetChildGameObject(gameObject, "AR_monster_1_rig");
+                    var monster2 = GetChildGameObject(gameObject, "AR_monster_2_rig");
                     monster1.SetActive(false);
                     monster2.SetActive(true);
                     
-                    // GetChildGameObject(gameObject, "AR_monster_stage_1").SetActive(false);
-                    // GetChildGameObject(gameObject, "AR_monster_stage_2").SetActive(true);
+                    // GetChildGameObject(gameObject, "AR_monster_1_rig").SetActive(false);
+                    // GetChildGameObject(gameObject, "AR_monster_2_rig").SetActive(true);
                 }
                 else
                 {
-                    var monster2 = GetChildGameObject(gameObject, "AR_monster_stage_2");
-                    var monster3 = GetChildGameObject(gameObject, "AR_monster_stage_3");
+                    var monster2 = GetChildGameObject(gameObject, "AR_monster_2_rig");
+                    var monster3 = GetChildGameObject(gameObject, "AR_monster_3_rig");
                     monster2.SetActive(false);
                     monster3.SetActive(true);
                 }
                 
+                RefreshAnimator();
                 tasksCompleted = 0;
                 Stage++;
             }
@@ -140,13 +153,25 @@ public class EldritchGod : MonoBehaviour
 
     private void NewTask()
     {
+        Profession professions = Profession.Any;
+        int eraMask = (1 << colony.Era) - 1;
+
+        // Build the task around a living human so at least one of them satisfies it
+        var humans = colony.Humans;
+        if (humans.Count > 0)
+        {
+            Human seed = humans[Random.Range(0, humans.Count)];
+            professions = seed.Profession | (Profession)Random.Range(0, (int)Profession.Any + 1);
+            eraMask = (1 << (seed.Era - 1)) | Random.Range(0, 1 << colony.Era);
+        }
+
         Task = new GodTask
         {
-            Professions = (Profession)Random.Range(1, (int)Profession.Any + 1),
-            EraMask = Random.Range(1, 1 << colony.Era),
+            Professions = professions,
+            EraMask = eraMask,
             Required = Mathf.CeilToInt(baseRequired * multiplier)
         };
-        Debug.Log("GOD DEMANDS " + Task.Professions + ". " + Task.Done+"/"+Task.Required);
+        Debug.Log("GOD DEMANDS " + Task.Professions + ", eras mask " + Task.EraMask + ". " + Task.Done+"/"+Task.Required);
         
         TimeLeft = taskTimeMinutes * 60f;
         TaskChanged?.Invoke(Task);
@@ -155,6 +180,34 @@ public class EldritchGod : MonoBehaviour
     private void OnEraChanged(int era)
     {
         multiplier = 1f;
+    }
+
+    public void OpenMouth()
+    {
+        if (IsDead || mouthOpen) return;
+
+        mouthOpen = true;
+        Play(feedOpenHash);
+    }
+
+    public void CloseMouth()
+    {
+        if (!mouthOpen) return;
+
+        mouthOpen = false;
+        Play(feedCloseHash);
+    }
+
+    private void Play(int state)
+    {
+        if (animator != null) animator.CrossFadeInFixedTime(state, animFade);
+    }
+
+    // each stage has its own
+    private void RefreshAnimator()
+    {
+        animator = GetComponentInChildren<Animator>();
+        mouthOpen = false;
     }
 
     private void Die()

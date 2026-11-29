@@ -4,11 +4,15 @@ using UnityEngine.InputSystem;
 public class HumanGrabber : MonoBehaviour
 {
     [SerializeField] private float liftHeight = 0.04f;
+    [SerializeField] private float liftSmoothing = 15f;
+    [SerializeField] private float probeHeight = 1f;
+    [SerializeField] private float feedReach = 0.03f;
     [SerializeField] private float grabDistance = 10f;
 
     private readonly RaycastHit[] buffer = new RaycastHit[16];
     private Overseer overseer;
     private Human held;
+    private float heldY;
 
     private void Start()
     {
@@ -23,9 +27,14 @@ public class HumanGrabber : MonoBehaviour
         Vector2 screenPos = pointer.position.ReadValue();
 
         if (pointer.press.wasPressedThisFrame)
-            TryGrab(screenPos);
+            OnPress(screenPos);
 
-        if (held == null) return;
+        // Also covers a held human dying mid-drag
+        if (held == null)
+        {
+            SetMouth(false);
+            return;
+        }
 
         if (pointer.press.wasReleasedThisFrame)
         {
@@ -35,49 +44,115 @@ public class HumanGrabber : MonoBehaviour
                 held.SetHeld(false);
 
             held = null;
+            SetMouth(false);
             return;
         }
 
+        SetMouth(IsOverGod(screenPos));
+
         if (overseer.RaycastPlane(screenPos, out Pose pose))
-            held.transform.position = pose.position + Vector3.up * liftHeight;
+            MoveHeld(pose.position);
     }
 
-    private void TryGrab(Vector2 screenPos)
+    private void SetMouth(bool open)
+    {
+        EldritchGod god = overseer.God;
+        if (god == null) return;
+
+        if (open) god.OpenMouth();
+        else god.CloseMouth();
+    }
+
+    // A human under the pointer is grabbed; otherwise a building under it is demolished
+    private void OnPress(Vector2 screenPos)
     {
         Ray ray = overseer.Cam.ScreenPointToRay(screenPos);
         int count = Physics.RaycastNonAlloc(ray, buffer, grabDistance);
 
-        Human closest = null;
-        float closestDist = float.MaxValue;
+        Human closestHuman = null;
+        Building closestBuilding = null;
+        float humanDist = float.MaxValue;
+        float buildingDist = float.MaxValue;
 
         for (int i = 0; i < count; i++)
         {
-            if (buffer[i].distance >= closestDist) continue;
+            float dist = buffer[i].distance;
+            Collider col = buffer[i].collider;
 
-            var human = buffer[i].collider.GetComponentInParent<Human>();
-            if (human == null) continue;
+            if (dist < humanDist)
+            {
+                var human = col.GetComponentInParent<Human>();
+                if (human != null)
+                {
+                    closestHuman = human;
+                    humanDist = dist;
+                    continue;
+                }
+            }
 
-            closest = human;
-            closestDist = buffer[i].distance;
+            if (dist < buildingDist)
+            {
+                var building = col.GetComponentInParent<Building>();
+                if (building != null)
+                {
+                    closestBuilding = building;
+                    buildingDist = dist;
+                }
+            }
         }
 
-        if (closest == null) return;
+        if (closestHuman != null)
+        {
+            held = closestHuman;
+            held.SetHeld(true);
+            heldY = held.transform.position.y;
+        }
+        else if (closestBuilding != null)
+        {
+            closestBuilding.Demolish();
+        }
+    }
 
-        held = closest;
-        held.SetHeld(true);
+    private void MoveHeld(Vector3 groundPoint)
+    {
+        float targetY = Mathf.Max(groundPoint.y, TopSurface(groundPoint)) + liftHeight;
+        heldY = Mathf.Lerp(heldY, targetY, 1f - Mathf.Exp(-liftSmoothing * Time.deltaTime));
+
+        held.transform.position = new Vector3(groundPoint.x, heldY, groundPoint.z);
+    }
+
+    // Highest building or god surface directly above the given ground point
+    private float TopSurface(Vector3 point)
+    {
+        Vector3 origin = point + Vector3.up * probeHeight;
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, buffer, probeHeight);
+
+        float top = point.y;
+
+        for (int i = 0; i < count; i++)
+        {
+            Collider col = buffer[i].collider;
+            if (col.GetComponentInParent<Building>() == null &&
+                col.GetComponentInParent<EldritchGod>() == null) continue;
+
+            top = Mathf.Max(top, buffer[i].point.y);
+        }
+
+        return top;
     }
 
     // Checked on screen, since the plane point under the pointer can lie behind the god
     private bool IsOverGod(Vector2 screenPos)
     {
-        if (overseer.God == null) return false;
+        EldritchGod god = overseer.God;
+        if (god == null) return false;
 
         Ray ray = overseer.Cam.ScreenPointToRay(screenPos);
-        int count = Physics.RaycastNonAlloc(ray, buffer, grabDistance);
+        int count = Physics.SphereCastNonAlloc(ray, feedReach, buffer, grabDistance);
 
         for (int i = 0; i < count; i++)
         {
-            if (buffer[i].collider.GetComponentInParent<EldritchGod>() == overseer.God)
+            if (buffer[i].collider.GetComponentInParent<EldritchGod>() == god)
                 return true;
         }
         return false;

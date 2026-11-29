@@ -6,8 +6,8 @@ public class Colony : MonoBehaviour
 {
     // Index 0 = era 1 building, 1 = era 2, 2 = era 3
     [SerializeField] private Building[] buildingPrefabs;
-    [SerializeField] private int[] minBuildingsForEra = { 0, 1, 2 };
-    [SerializeField] private int[] progressToNextEra = { 50, 100, 100 };
+    [SerializeField] private int[] minBuildingsForEra = { 0, 10, 20 };
+    [SerializeField] private int[] progressToNextEra = { 100, 300, 500 };
     [SerializeField] private float tickInterval = 2f;
     [SerializeField, Range(0f, 1f)] private float minPopulationRatio = 0.6f;
     [SerializeField] private float buildingSpacing = 0.12f;
@@ -57,7 +57,6 @@ public class Colony : MonoBehaviour
         timer -= tickInterval;
 
         Progress += researchRate;
-        //Debug.Log("Progress: " + Progress + "/" + NextEraThreshold);
         Ticked?.Invoke();
 
         if (Progress >= NextEraThreshold)
@@ -116,8 +115,8 @@ public class Colony : MonoBehaviour
     {
         prefab = null;
 
-        if (GameOver || totalCapacity <= 0) return false;
-        if (humans.Count < totalCapacity * minPopulationRatio) return false;
+        if (GameOver) return false;
+        if (buildings.Count > 0 && humans.Count < totalCapacity * minPopulationRatio) return false;
 
         int top = Mathf.Min(Era, buildingPrefabs.Length) - 1;
 

@@ -21,6 +21,11 @@ public class Building : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float spawnChance = 0.5f;
     [SerializeField] private SpawnEntry[] spawnEntries;
 
+    [SerializeField] private GameObject spawnEffect;
+    [SerializeField] private GameObject demolishEffect;
+    [SerializeField] private float effectScale = 0.1f;
+    [SerializeField] private float effectLifetime = 3f;
+
     public int ResearchPoints => researchPoints;
     public int MaxHumans => maxHumans;
     public float Radius => radius;
@@ -36,6 +41,11 @@ public class Building : MonoBehaviour
         colony = overseer.Colony;
         colony.RegisterBuilding(this);
         timer = Random.Range(0f, spawnInterval);
+    }
+
+    private void Start()
+    {
+        PlayEffect(spawnEffect);
     }
 
     private void OnDestroy()
@@ -80,6 +90,22 @@ public class Building : MonoBehaviour
         human.Era = era;
         humans.Add(human);
         return human;
+    }
+
+    public void Demolish()
+    {
+        PlayEffect(demolishEffect);
+        Destroy(gameObject);
+    }
+
+    // Effects live on their own object so they outlive the building
+    private void PlayEffect(GameObject prefab)
+    {
+        if (prefab == null) return;
+
+        GameObject fx = Instantiate(prefab, transform.position, transform.rotation);
+        fx.transform.localScale = prefab.transform.localScale * effectScale;
+        Destroy(fx, effectLifetime);
     }
 
     private Human PickPrefab()
