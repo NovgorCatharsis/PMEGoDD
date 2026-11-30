@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using DefaultNamespace;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -12,6 +13,7 @@ public class Overseer : MonoBehaviour
     [SerializeField] private ARPlaneManager planeManager;
     [SerializeField] private Camera camera;
     [SerializeField] private Colony colony;
+    [SerializeField] private VisualEffects visualEffects;
     [SerializeField] private bool hidePlanesAfterGodSpawn = true;
     [SerializeField] private PointerTracker pointer;
     
@@ -20,6 +22,7 @@ public class Overseer : MonoBehaviour
     public ARPlaneManager PlaneManager => planeManager;
     public Camera Cam => camera;
     public Colony Colony => colony;
+    public VisualEffects VisualEffects => visualEffects;
     public EldritchGod God { get; private set; }
     
 

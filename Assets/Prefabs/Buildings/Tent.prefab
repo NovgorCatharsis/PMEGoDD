@@ -60,10 +60,6 @@ MonoBehaviour:
     weight: 1
   - prefab: {fileID: 8629066714110742392, guid: 6ceb267646ba5d34887eb3572070c805, type: 3}
     weight: 1
-  spawnEffect: {fileID: 1391589557849848, guid: a12791d0a94e4c140ac99bd147d6518e, type: 3}
-  demolishEffect: {fileID: 8194992990867289339, guid: 99bc28c0d45f51c4fbac01080b73edc7, type: 3}
-  effectScale: 0.1
-  effectLifetime: 3
 --- !u!65 &5001045862915640056
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -95,15 +91,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 6db118579a0da7341be8009ce4e7ee78, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.001
+      value: 0.0008
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6db118579a0da7341be8009ce4e7ee78, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.001
+      value: 0.0008
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6db118579a0da7341be8009ce4e7ee78, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.001
+      value: 0.0008
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6db118579a0da7341be8009ce4e7ee78, type: 3}
       propertyPath: m_LocalPosition.x

@@ -721,11 +721,17 @@ MonoBehaviour:
   speed: 0.04
   wanderRadius: 0.25
   idleTime: {x: 1, y: 4}
-  agePerTick: 0.02
+  agePerTick: 0.04
   radius: 0.025
   godKeepDistance: 0.3
   fleeRadius: 0.25
   fleeSpeedMultiplier: 2.5
+  idleState: Idle
+  walkState: Walk
+  runState: Run
+  grabState: Grab
+  animFade: 0.15
+  corpse: {fileID: 1538996697370065920, guid: da9af23d1fd466b4ebff0439a306ff95, type: 3}
 --- !u!1 &5388616405635015005
 GameObject:
   m_ObjectHideFlags: 0

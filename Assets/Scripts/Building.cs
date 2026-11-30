@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using DefaultNamespace;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -21,10 +22,10 @@ public class Building : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float spawnChance = 0.5f;
     [SerializeField] private SpawnEntry[] spawnEntries;
 
-    [SerializeField] private GameObject spawnEffect;
-    [SerializeField] private GameObject demolishEffect;
-    [SerializeField] private float effectScale = 0.1f;
-    [SerializeField] private float effectLifetime = 3f;
+    // [SerializeField] private GameObject spawnEffect;
+    // [SerializeField] private GameObject demolishEffect;
+    // [SerializeField] private float effectScale = 0.1f;
+    // [SerializeField] private float effectLifetime = 3f;
 
     public int ResearchPoints => researchPoints;
     public int MaxHumans => maxHumans;
@@ -33,6 +34,7 @@ public class Building : MonoBehaviour
     private readonly List<Human> humans = new List<Human>();
     private Overseer overseer;
     private Colony colony;
+    private VisualEffects visualEffects;
     private float timer;
 
     private void Awake()
@@ -40,12 +42,13 @@ public class Building : MonoBehaviour
         overseer = Overseer.Instance;
         colony = overseer.Colony;
         colony.RegisterBuilding(this);
+        visualEffects = overseer.VisualEffects;
         timer = Random.Range(0f, spawnInterval);
     }
 
     private void Start()
     {
-        PlayEffect(spawnEffect);
+        visualEffects.PlayEffect("smokePuff", transform, 0.1f, 3f);
     }
 
     private void OnDestroy()
@@ -94,19 +97,19 @@ public class Building : MonoBehaviour
 
     public void Demolish()
     {
-        PlayEffect(demolishEffect);
+        visualEffects.PlayEffect("explosion", transform, 0.1f, 3f);
         Destroy(gameObject);
     }
 
     // Effects live on their own object so they outlive the building
-    private void PlayEffect(GameObject prefab)
-    {
-        if (prefab == null) return;
-
-        GameObject fx = Instantiate(prefab, transform.position, transform.rotation);
-        fx.transform.localScale = prefab.transform.localScale * effectScale;
-        Destroy(fx, effectLifetime);
-    }
+    // private void PlayEffect(GameObject prefab)
+    // {
+    //     if (prefab == null) return;
+    //
+    //     GameObject fx = Instantiate(prefab, transform.position, transform.rotation);
+    //     fx.transform.localScale = prefab.transform.localScale * effectScale;
+    //     Destroy(fx, effectLifetime);
+    // }
 
     private Human PickPrefab()
     {

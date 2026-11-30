@@ -1,4 +1,5 @@
-﻿using Humans;
+﻿using DefaultNamespace;
+using Humans;
 using UnityEngine;
 
 public class Human : MonoBehaviour
@@ -19,6 +20,8 @@ public class Human : MonoBehaviour
     [SerializeField] private string grabState = "Grab";
     [SerializeField] private float animFade = 0.15f;
 
+    [SerializeField] private GameObject corpse;
+
     private enum Anim
     {
         Idle,
@@ -36,6 +39,7 @@ public class Human : MonoBehaviour
 
     private Overseer overseer;
     private Colony colony;
+    private VisualEffects visualEffects;
     private Renderer body;
     private Material material;
     private Animator animator;
@@ -54,6 +58,8 @@ public class Human : MonoBehaviour
         colony = overseer.Colony;
         colony.RegisterHuman(this);
         colony.Ticked += OnColonyTick;
+
+        visualEffects = overseer.VisualEffects;
 
         if (TryGetComponent<Builder>(out _)) Profession = Profession.Builder;
         else if (TryGetComponent<Researcher>(out _)) Profession = Profession.Researcher;
@@ -237,6 +243,13 @@ public class Human : MonoBehaviour
 
     public void Die()
     {
+        if (age >= 1f)
+        {
+            visualEffects.PlayEffect("skull", transform, 0.3f, 3f);
+            Instantiate(corpse, transform.position, transform.rotation);
+        }
+        else visualEffects.PlayEffect("blood", transform, 0.1f, 3f);
+        
         Destroy(gameObject);
     }
 
