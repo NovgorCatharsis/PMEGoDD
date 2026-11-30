@@ -1,0 +1,10 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/MainStylesheet.uss?fileID=7433441132597879392&amp;guid=360cb0a0827033449a74e216221b1c2b&amp;type=3#MainStylesheet"/>
+    <ui:VisualElement name="MainContainer" style="flex-grow: 1;">
+        <ui:VisualElement name="TopContainer" style="flex-grow: 1; flex-direction: row; align-content: flex-end; align-self: auto; justify-content: flex-end; align-items: stretch;">
+            <ui:Label text="Label" name="TechnologyLabel" class="labels"/>
+            <ui:Label text="Label" name="StageLabel" class="labels"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="BottomContainer" style="flex-grow: 1;"/>
+    </ui:VisualElement>
+</ui:UXML>

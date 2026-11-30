@@ -722,7 +722,7 @@ MonoBehaviour:
   speed: 0.04
   wanderRadius: 0.25
   idleTime: {x: 1, y: 4}
-  agePerTick: 0.04
+  agePerTick: 0.5
   radius: 0.025
   godKeepDistance: 0.3
   fleeRadius: 0.25

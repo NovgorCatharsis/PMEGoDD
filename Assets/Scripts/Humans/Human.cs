@@ -234,22 +234,24 @@ public class Human : MonoBehaviour
 
         if (age >= 1f)
         {
-            Die();
+            DeathAge();
             return;
         }
 
         if (material != null) material.SetFloat(AgeId, age);
     }
 
-    public void Die()
+    public void DeathAge()
     {
-        if (age >= 1f)
-        {
-            visualEffects.PlayEffect("skull", transform, 0.3f, 3f);
-            Instantiate(corpse, transform.position, transform.rotation);
-        }
-        else visualEffects.PlayEffect("blood", transform, 0.1f, 3f);
-        
+        visualEffects.PlayEffect("skull", transform, 0.2f, 3f);
+        Instantiate(corpse, transform.position, transform.rotation);
+
+        Destroy(gameObject);
+    }
+
+    public void Death()
+    {
+        visualEffects.PlayEffect("blood", transform, 0.1f, 3f);
         Destroy(gameObject);
     }
 

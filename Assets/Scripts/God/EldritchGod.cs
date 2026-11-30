@@ -15,6 +15,8 @@ public class EldritchGod : MonoBehaviour
     [SerializeField] private int baseRequired = 2;
     [SerializeField] private float multiplierStep = 0.25f;
     [SerializeField] private float taskTimeMinutes = 3f;
+
+    [SerializeField] private GameObject taskText;
     
     [SerializeField] private int[] progressToNextStage = { 1, 2, 3 };
     
@@ -31,6 +33,7 @@ public class EldritchGod : MonoBehaviour
     public GodTask Task { get; private set; }
     public float TimeLeft { get; private set; }
     public bool IsDead { get; private set; }
+    public int tasksCompleted { get; private set; }
 
     public event Action<GodTask> TaskChanged;
     public event Action Died;
@@ -40,7 +43,6 @@ public class EldritchGod : MonoBehaviour
     private Vector3 targetScale;
     private int growth;
     private float multiplier = 1f;
-    private int tasksCompleted = 0;
     private Animator animator;
     private bool mouthOpen;
     private int feedOpenHash;
@@ -61,6 +63,7 @@ public class EldritchGod : MonoBehaviour
 
     private void Start()
     {
+        tasksCompleted = 0;
         NewTask();
     }
 
@@ -76,9 +79,9 @@ public class EldritchGod : MonoBehaviour
 
         if (IsDead || colony.GameOver) return;
 
-        TimeLeft -= Time.deltaTime;
+        //TimeLeft -= Time.deltaTime;
         //Debug.Log("Time left: " + TimeLeft);
-        if (TimeLeft <= 0f) Die();
+        //if (TimeLeft <= 0f) Die();
     }
 
     public void Feed(Human human)
@@ -90,7 +93,7 @@ public class EldritchGod : MonoBehaviour
         }
         bool counts = Task.Accepts(human);
 
-        human.Die();
+        human.Death();
         
         if (!counts)
         {
@@ -116,7 +119,8 @@ public class EldritchGod : MonoBehaviour
                     var monster2 = GetChildGameObject(gameObject, "AR_monster_2_rig");
                     monster1.SetActive(false);
                     monster2.SetActive(true);
-                    
+
+                    taskText.transform.localPosition = new Vector3(0,0.08f,0);
                     // GetChildGameObject(gameObject, "AR_monster_1_rig").SetActive(false);
                     // GetChildGameObject(gameObject, "AR_monster_2_rig").SetActive(true);
                 }
@@ -126,6 +130,8 @@ public class EldritchGod : MonoBehaviour
                     var monster3 = GetChildGameObject(gameObject, "AR_monster_3_rig");
                     monster2.SetActive(false);
                     monster3.SetActive(true);
+                    
+                    taskText.transform.localPosition = new Vector3(0,0.24f,0);
                 }
                 
                 RefreshAnimator();
@@ -173,7 +179,7 @@ public class EldritchGod : MonoBehaviour
         };
         Debug.Log("GOD DEMANDS " + Task.Professions + ", eras mask " + Task.EraMask + ". " + Task.Done+"/"+Task.Required);
         
-        TimeLeft = taskTimeMinutes * 60f;
+        //TimeLeft = taskTimeMinutes * 60f;
         TaskChanged?.Invoke(Task);
     }
 

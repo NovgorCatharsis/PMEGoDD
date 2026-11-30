@@ -25,6 +25,7 @@ namespace DefaultNamespace
                     break;
                 case "skull":
                     _effect = skull;
+
                     break;
             }
             if (_effect == null) return;
