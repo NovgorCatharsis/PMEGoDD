@@ -311,7 +311,7 @@ SkinnedMeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: e5daeac3fc443d041930f0db7b1c64a3, type: 2}
+  - {fileID: 2100000, guid: da77230bf29c5074bb074042ddbd173e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -660,9 +660,9 @@ GameObject:
   - component: {fileID: 4566699052541016580}
   - component: {fileID: 172975082001792324}
   - component: {fileID: 8629066714110742392}
-  - component: {fileID: 7377550468727279864}
+  - component: {fileID: 2851346085239719077}
   m_Layer: 0
-  m_Name: Researcher
+  m_Name: Grunt
   m_TagString: Human
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -678,7 +678,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3488405171967109809}
@@ -703,8 +703,8 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.05
-  m_Height: 0.05
+  m_Radius: 0.015
+  m_Height: 0.06
   m_Direction: 1
   m_Center: {x: 0, y: 0.03, z: 0}
 --- !u!114 &8629066714110742392
@@ -719,33 +719,56 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ade80500dc7d4c349f9773e7f39d50f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Human
-  speed: 0.04
-  wanderRadius: 0.25
-  idleTime: {x: 1, y: 4}
-  agePerTick: 0.5
-  radius: 0.025
-  godKeepDistance: 0.3
-  fleeRadius: 0.25
-  fleeSpeedMultiplier: 2.5
+  type: 0
+  speed: 0.03
+  damage: 1
+  radius: 0.0075
+  runs: 0
+  friendly: 0
+  fuseTime: 0
+  explosionRadius: 0.15
+  explosionEffectScale: 0.25
+  gravity: 2
+  settleSpeed: 0.04
+  settleTime: 0.3
+  maxFlightTime: 4
+  recoverStun: 0.6
+  fallKillDepth: 0.5
+  knockTransfer: 0.7
+  knockLift: 0.35
+  minKnockSpeed: 0.08
   idleState: Idle
   walkState: Walk
   runState: Run
   grabState: Grab
   animFade: 0.15
-  corpse: {fileID: 1538996697370065920, guid: da9af23d1fd466b4ebff0439a306ff95, type: 3}
---- !u!114 &7377550468727279864
-MonoBehaviour:
+--- !u!54 &2851346085239719077
+Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5158295565912727230}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 32e117c2beca45729960fececd6290b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Researcher
-  researchPoints: 1
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0.3
+  m_AngularDamping: 2
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 1
+  m_Constraints: 0
+  m_CollisionDetection: 3
 --- !u!1 &5388616405635015005
 GameObject:
   m_ObjectHideFlags: 0

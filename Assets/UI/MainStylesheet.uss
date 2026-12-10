@@ -1,11 +1,173 @@
+/* Laid out for a 1080x1920 portrait reference resolution (see PanelSettings). */
 :root {
 }
 
+.top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 90px 36px 0 36px;
+}
+
+.column {
+    flex-direction: column;
+}
+
+.left {
+    align-items: flex-start;
+}
+
+.right {
+    align-items: flex-end;
+}
+
+.center {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+}
+
+.bottom {
+    align-items: center;
+    padding-bottom: 160px;
+}
+
 .labels {
-    font-size: 48px;
+    font-size: 44px;
     color: rgb(255, 255, 255);
-    -unity-text-align: upper-center;
-    width: 20%;
+    -unity-text-align: upper-right;
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: rgb(0, 0, 0);
+    margin-top: 8px;
+}
+
+.result {
+    width: 90%;
+    font-size: 64px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Mana */
+.mana-bar {
+    width: 400px;
+    height: 64px;
+    background-color: rgba(10, 15, 40, 0.75);
+    border-radius: 12px;
+    border-width: 3px;
+    border-color: rgb(120, 160, 255);
+    overflow: hidden;
+    justify-content: center;
+}
+
+.mana-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    background-color: rgb(60, 110, 235);
+}
+
+.mana-label {
+    font-size: 36px;
+    color: white;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+}
+
+/* Spell list */
+.spell-button {
+    width: 300px;
+    height: 110px;
+    background-color: rgba(40, 20, 70, 0.85);
+    border-radius: 16px;
+    border-width: 3px;
+    border-color: rgb(190, 150, 255);
+    justify-content: center;
+}
+
+.spell-button.open {
+    border-color: rgb(255, 220, 90);
+}
+
+.spell-button-label {
+    font-size: 44px;
+    color: white;
+    -unity-text-align: middle-center;
+}
+
+.spell-list {
+    display: none;
+    flex-direction: column;
+    margin-top: 12px;
+}
+
+.spell-list.open {
+    display: flex;
+}
+
+.spell-item {
+    flex-direction: row;
+    align-items: center;
+    width: 420px;
+    height: 120px;
+    margin-bottom: 10px;
+    padding: 0 14px;
+    background-color: rgba(25, 15, 45, 0.85);
+    border-radius: 16px;
+    border-width: 3px;
+    border-color: rgba(190, 150, 255, 0.5);
+}
+
+.spell-item.selected {
+    border-color: rgb(255, 220, 90);
+    background-color: rgba(80, 55, 20, 0.9);
+}
+
+.spell-item.unaffordable {
+    opacity: 0.45;
+}
+
+.spell-icon {
+    width: 88px;
+    height: 88px;
+    border-radius: 14px;
+    margin-right: 18px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.spell-name {
+    font-size: 38px;
+    color: white;
+    -unity-text-align: middle-left;
+    flex-grow: 1;
+}
+
+.spell-cost {
+    font-size: 36px;
+    color: rgb(130, 180, 255);
+}
+
+/* Slingshot hold timer */
+.hold-bar {
+    display: none;
+    width: 640px;
+    height: 36px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border-radius: 18px;
+    border-width: 3px;
+    border-color: white;
+    overflow: hidden;
+}
+
+.hold-bar.visible {
+    display: flex;
+}
+
+.hold-fill {
+    height: 100%;
+    width: 0;
+    background-color: rgb(255, 140, 40);
 }

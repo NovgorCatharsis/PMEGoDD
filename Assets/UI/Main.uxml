@@ -1,10 +1,29 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="project://database/Assets/UI/MainStylesheet.uss?fileID=7433441132597879392&amp;guid=360cb0a0827033449a74e216221b1c2b&amp;type=3#MainStylesheet"/>
     <ui:VisualElement name="MainContainer" style="flex-grow: 1;">
-        <ui:VisualElement name="TopContainer" style="flex-grow: 1; flex-direction: row; align-content: flex-end; align-self: auto; justify-content: flex-end; align-items: stretch;">
-            <ui:Label text="Label" name="TechnologyLabel" class="labels"/>
-            <ui:Label text="Label" name="StageLabel" class="labels"/>
+        <ui:VisualElement name="TopContainer" class="top">
+            <ui:VisualElement name="LeftColumn" class="column left">
+                <ui:VisualElement name="SpellButton" class="spell-button">
+                    <ui:Label text="Spells" name="SpellButtonLabel" class="spell-button-label"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="SpellList" class="spell-list"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="RightColumn" class="column right">
+                <ui:VisualElement name="ManaBar" class="mana-bar">
+                    <ui:VisualElement name="ManaFill" class="mana-fill"/>
+                    <ui:Label text="Mana" name="ManaLabel" class="mana-label"/>
+                </ui:VisualElement>
+                <ui:Label text="" name="TechnologyLabel" class="labels"/>
+                <ui:Label text="" name="StageLabel" class="labels"/>
+            </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="BottomContainer" style="flex-grow: 1;"/>
+        <ui:VisualElement name="CenterContainer" class="center">
+            <ui:Label text="" name="ResultLabel" class="labels result"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="BottomContainer" class="bottom">
+            <ui:VisualElement name="HoldBar" class="hold-bar">
+                <ui:VisualElement name="HoldFill" class="hold-fill"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

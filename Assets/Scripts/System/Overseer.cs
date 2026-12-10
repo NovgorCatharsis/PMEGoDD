@@ -15,15 +15,20 @@ public class Overseer : MonoBehaviour
     [SerializeField] private Colony colony;
     [SerializeField] private VisualEffects visualEffects;
     [SerializeField] private bool hidePlanesAfterGodSpawn = true;
-    [SerializeField] private PointerTracker pointer;
-    
-    public PointerTracker Pointer => pointer;
+    [SerializeField] private SpellCaster spells;
+    [SerializeField] private SlingshotInput slingshot;
+    [SerializeField] private UI.HUD hud;
+
+    public SpellCaster Spells => spells;
+    public SlingshotInput Slingshot => slingshot;
+    public UI.HUD Hud => hud;
     public ARRaycastManager RaycastManager => raycastManager;
     public ARPlaneManager PlaneManager => planeManager;
     public Camera Cam => camera;
     public Colony Colony => colony;
     public VisualEffects VisualEffects => visualEffects;
     public EldritchGod God { get; private set; }
+    public int GodSpawnFrame { get; private set; } = int.MaxValue;
     
 
     public event Action<EldritchGod> GodSpawned;
@@ -60,6 +65,7 @@ public class Overseer : MonoBehaviour
     public void RegisterGod(EldritchGod god)
     {
         God = god;
+        GodSpawnFrame = Time.frameCount;
 
         if (hidePlanesAfterGodSpawn)
         {

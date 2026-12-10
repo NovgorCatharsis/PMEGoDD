@@ -1,9 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
 using DefaultNamespace;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
+// Sends soldiers toward the god. The Colony swaps it for the next tier's prefab on schedule.
 public class Building : MonoBehaviour
 {
     [Serializable]
@@ -13,25 +13,29 @@ public class Building : MonoBehaviour
         public float weight = 1f;
     }
 
-    [SerializeField] private int researchPoints = 1;
-    [SerializeField] private int maxHumans = 3;
-    [SerializeField] private int era = 1;
     [SerializeField] private float radius = 0.06f;
     [SerializeField] private float spawnGap = 0.01f;
-    [SerializeField] private float spawnInterval = 8f;
-    [SerializeField, Range(0f, 1f)] private float spawnChance = 0.5f;
+    [Tooltip("Yaw (degrees) of the model's door/front relative to its local +Z; the colony turns the front toward the god")]
+    [SerializeField] private float frontYaw;
+
+    [Header("Spawning")]
+    [SerializeField] private float spawnInterval = 6f;
+    [Tooltip("Each wait is the interval times a random factor in 1 +/- this value")]
+    [SerializeField, Range(0f, 1f)] private float intervalJitter = 0.35f;
+    [Tooltip("Random spread of the spawn spot around the god-facing side, in degrees (+/-)")]
+    [SerializeField, Range(0f, 90f)] private float spawnAngleJitter = 40f;
+    [SerializeField] private float spawnDistanceJitter = 0.015f;
+    [Tooltip("Chance for a horde instead of a group of 1-3")]
+    [SerializeField, Range(0f, 1f)] private float hordeChance = 0.05f;
+    [SerializeField] private int hordeSize = 10;
+    [SerializeField] private int maxGroupSize = 3;
+    [Tooltip("Space between neighbors in a group, in soldier radii (2 = touching)")]
+    [SerializeField] private float groupSpacing = 3f;
     [SerializeField] private SpawnEntry[] spawnEntries;
 
-    // [SerializeField] private GameObject spawnEffect;
-    // [SerializeField] private GameObject demolishEffect;
-    // [SerializeField] private float effectScale = 0.1f;
-    // [SerializeField] private float effectLifetime = 3f;
-
-    public int ResearchPoints => researchPoints;
-    public int MaxHumans => maxHumans;
     public float Radius => radius;
+    public float FrontYaw => frontYaw;
 
-    private readonly List<Human> humans = new List<Human>();
     private Overseer overseer;
     private Colony colony;
     private VisualEffects visualEffects;
@@ -43,12 +47,19 @@ public class Building : MonoBehaviour
         colony = overseer.Colony;
         colony.RegisterBuilding(this);
         visualEffects = overseer.VisualEffects;
-        timer = Random.Range(0f, spawnInterval);
+        timer = NextInterval();
     }
 
     private void Start()
     {
-        visualEffects.PlayEffect("smokePuff", transform, 0.1f, 3f);
+        visualEffects.PlayEffect("smokePuff", transform, 0.05f, 3f);
+
+        // Enough pooled soldiers for a horde, so the first big group does not hitch
+        if (spawnEntries == null) return;
+        foreach (SpawnEntry e in spawnEntries)
+        {
+            if (e.prefab != null) HumanPool.Prewarm(e.prefab, hordeSize + maxGroupSize);
+        }
     }
 
     private void OnDestroy()
@@ -58,61 +69,98 @@ public class Building : MonoBehaviour
 
     private void Update()
     {
-        if (colony.GameOver) return;
+        if (!colony.IsPlaying) return;
 
-        timer += Time.deltaTime;
-        if (timer < spawnInterval) return;
-        timer = 0f;
+        timer -= Time.deltaTime * colony.SpawnRateMultiplier;
+        if (timer > 0f) return;
+        timer = NextInterval();
 
-        humans.RemoveAll(h => h == null);
-        if (humans.Count >= maxHumans) return;
-        if (Random.value > spawnChance) return;
-
-        Human prefab = PickPrefab();
-        if (prefab != null) SpawnHuman(prefab);
+        SpawnGroup(RollGroupSize());
     }
 
-    public Human SpawnHuman(Human prefab)
+    private float NextInterval()
     {
-        float dist = radius + prefab.Radius + spawnGap;
-        Vector3 pos = transform.position;
+        return spawnInterval * Random.Range(1f - intervalJitter, 1f + intervalJitter);
+    }
 
-        for (int i = 0; i < 4; i++)
-        {
-            Vector2 dir = Random.insideUnitCircle.normalized;
-            pos = transform.position + new Vector3(dir.x, 0f, dir.y) * dist;
-
-            if (overseer.GroundAt(pos, out Vector3 ground))
-            {
-                pos = ground;
-                break;
-            }
-        }
-
-        Human human = Instantiate(prefab, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-        human.Era = era;
-        humans.Add(human);
-        return human;
+    // 1..maxGroupSize with equal odds, or a rare horde
+    private int RollGroupSize()
+    {
+        if (Random.value < hordeChance) return hordeSize;
+        return Random.Range(1, maxGroupSize + 1);
     }
 
     public void Demolish()
     {
-        visualEffects.PlayEffect("explosion", transform, 0.1f, 3f);
+        visualEffects.PlayEffect("explosion", transform.position, 0.1f, 3f);
         Destroy(gameObject);
     }
 
-    // Effects live on their own object so they outlive the building
-    // private void PlayEffect(GameObject prefab)
-    // {
-    //     if (prefab == null) return;
-    //
-    //     GameObject fx = Instantiate(prefab, transform.position, transform.rotation);
-    //     fx.transform.localScale = prefab.transform.localScale * effectScale;
-    //     Destroy(fx, effectLifetime);
-    // }
+    private Vector3 DirToGod()
+    {
+        if (overseer.God == null) return transform.forward;
+
+        Vector3 toGod = overseer.God.transform.position - transform.position;
+        toGod.y = 0f;
+        return toGod.sqrMagnitude > 1e-6f ? toGod.normalized : transform.forward;
+    }
+
+    // Soldiers step out in a loose grid on the god-facing side; the grid spacing keeps them from overlapping
+    public void SpawnGroup(int count)
+    {
+        count = Mathf.Min(count, colony.SpawnCapacity);
+        if (count <= 0) return;
+
+        var picks = new Human[count];
+        float maxRadius = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            picks[i] = PickPrefab();
+            if (picks[i] == null) return;
+            maxRadius = Mathf.Max(maxRadius, picks[i].Radius);
+        }
+
+        Vector3 toGod = DirToGod();
+        float yaw = Random.Range(-spawnAngleJitter, spawnAngleJitter);
+        Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * toGod;
+        Vector3 right = Vector3.Cross(Vector3.up, dir);
+
+        float step = maxRadius * groupSpacing;
+        int cols = Mathf.CeilToInt(Mathf.Sqrt(count));
+        int rows = Mathf.CeilToInt(count / (float)cols);
+
+        float dist = radius + spawnGap + maxRadius + rows * step * 0.5f + Random.Range(0f, spawnDistanceJitter);
+        Vector3 center = transform.position + dir * dist;
+
+        for (int i = 0; i < count; i++)
+        {
+            int row = i / cols;
+            int col = i % cols;
+            int inRow = Mathf.Min(cols, count - row * cols);
+
+            Vector3 offset = right * ((col - (inRow - 1) * 0.5f) * step) + dir * ((row - (rows - 1) * 0.5f) * step);
+            Vector2 wobble = Random.insideUnitCircle * (step * 0.12f);
+            offset += new Vector3(wobble.x, 0f, wobble.y);
+
+            Vector3 pos = center + offset;
+            pos.y = overseer.GroundAt(pos, out Vector3 ground) ? ground.y : colony.GroundY;
+
+            HumanPool.Get(picks[i], pos, Quaternion.LookRotation(toGod));
+        }
+    }
+
+    public Human SpawnHuman(Human prefab)
+    {
+        Vector3 toGod = DirToGod();
+        Vector3 pos = transform.position + toGod * (radius + prefab.Radius + spawnGap);
+        pos.y = overseer.GroundAt(pos, out Vector3 ground) ? ground.y : colony.GroundY;
+        return HumanPool.Get(prefab, pos, Quaternion.LookRotation(toGod));
+    }
 
     private Human PickPrefab()
     {
+        if (spawnEntries == null || spawnEntries.Length == 0) return null;
+
         float total = 0f;
         foreach (var e in spawnEntries) total += e.weight;
         if (total <= 0f) return null;

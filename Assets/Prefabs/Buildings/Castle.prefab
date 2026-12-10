@@ -28,7 +28,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5505869482206511216}
@@ -46,14 +46,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8be4f857919c4236808ff2369cafefeb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Building
-  researchPoints: 1
-  maxHumans: 3
-  era: 1
-  radius: 0.05
-  spawnGap: 0.01
-  spawnInterval: 8
-  spawnChance: 0.5
-  spawnEntries: []
+  radius: 0.025
+  spawnGap: 0.005
+  frontYaw: -90
+  spawnInterval: 3.5
+  intervalJitter: 0.25
+  spawnAngleJitter: 40
+  spawnDistanceJitter: 0.015
+  hordeChance: 0.05
+  hordeSize: 10
+  maxGroupSize: 3
+  groupSpacing: 2.6
+  spawnEntries:
+  - prefab: {fileID: 8629066714110742392, guid: a45a44503b5f5b3489e9521d821e7032, type: 3}
+    weight: 0.4
+  - prefab: {fileID: 8629066714110742392, guid: 6c99f0304ca8d5a49ab8e3567645f510, type: 3}
+    weight: 0.3
+  - prefab: {fileID: 8629066714110742392, guid: 6ceb267646ba5d34887eb3572070c805, type: 3}
+    weight: 0.3
 --- !u!65 &6337406730150624250
 BoxCollider:
   m_ObjectHideFlags: 0

@@ -1,50 +1,64 @@
 ﻿using System;
-using System.Linq;
-using Humans;
+using System.Collections.Generic;
+using DefaultNamespace;
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
-using Random = UnityEngine.Random;
 
+// The player's god. Soldiers that reach it on foot hurt it; soldiers thrown into it are eaten.
+// Eating enough soldiers evolves it to the next model; evolving past the last one wins the game.
 public class EldritchGod : MonoBehaviour
 {
-    [SerializeField] private float scalePerGrowth = 0.1f;
-    [SerializeField] private int growthPerHuman = 1;
-    [SerializeField] private int maxGrowth = 0;
+    [SerializeField] private int maxHealth = 20;
+    [SerializeField] private bool healOnEvolve = true;
+
+    [Header("Stages")]
+    [SerializeField] private int[] eatToEvolve = { 6, 10, 14 };
+    [SerializeField] private string[] stageRigs = { "AR_monster_1_rig", "AR_monster_2_rig", "AR_monster_3_rig" };
+    [SerializeField] private float[] labelHeights = { 0f, 0.08f, 0.24f };
+    [SerializeField] private Transform label;
+
+    [Header("Growth within a stage")]
+    [SerializeField] private float scalePerMeal = 0.015f;
     [SerializeField] private float scaleSmoothing = 10f;
 
-    [SerializeField] private int baseRequired = 2;
-    [SerializeField] private float multiplierStep = 0.25f;
-    [SerializeField] private float taskTimeMinutes = 3f;
-
-    [SerializeField] private GameObject taskText;
-    
-    [SerializeField] private int[] progressToNextStage = { 1, 2, 3 };
-    
+    [Header("Animation")]
     [SerializeField] private float animFade = 0.15f;
-    private readonly string _feedOpenState = "Feed_Open";
-    private readonly string _feedCloseState = "Feed_Close";
-    
+    [SerializeField] private string feedOpenState = "Feed_Open";
+    [SerializeField] private string feedCloseState = "Feed_Close";
+    [SerializeField] private float mouthCloseDelay = 0.8f;
+
+    [Header("Turning toward the slingshot")]
+    [SerializeField] private float turnSpeed = 360f;
+
+    [Header("Burp on evolve")]
+    [SerializeField] private float burpScalePunch = 1.25f;
+    [SerializeField] private float burpMouthTime = 1.5f;
+    [SerializeField] private float burpEffectScale = 0.35f;
+
+    // Stage 1..3 have models; reaching the stage after the last one is the win
     public int Stage { get; private set; } = 1;
-    
-    public int NextStageThreshold => Stage <= progressToNextStage.Length ? progressToNextStage[Stage - 1] : 0;
-
-    public int Growth => growth;
-    public float SizeMultiplier => 1f + growth * scalePerGrowth;
-    public GodTask Task { get; private set; }
-    public float TimeLeft { get; private set; }
+    public int FinalStage => stageRigs.Length + 1;
+    public int Eaten { get; private set; }
+    public int Required => Stage - 1 < eatToEvolve.Length ? eatToEvolve[Stage - 1] : 0;
+    public int Health { get; private set; }
+    public int MaxHealth => maxHealth;
     public bool IsDead { get; private set; }
-    public int tasksCompleted { get; private set; }
 
-    public event Action<GodTask> TaskChanged;
     public event Action Died;
+    public event Action Ascended;
+    public event Action<int> Evolved;
+    public event Action Burped;
 
     private Colony colony;
+    private VisualEffects visualEffects;
+    private Vector3 aimDir;
+    private bool hasAim;
     private Vector3 baseScale;
     private Vector3 targetScale;
-    private int growth;
-    private float multiplier = 1f;
+    private GameObject[] rigs;
+    private Collider[] bodyColliders = new Collider[0];
     private Animator animator;
     private bool mouthOpen;
+    private float mouthTimer;
     private int feedOpenHash;
     private int feedCloseHash;
 
@@ -52,24 +66,42 @@ public class EldritchGod : MonoBehaviour
     {
         baseScale = transform.localScale;
         targetScale = baseScale;
+        Health = maxHealth;
 
-        colony = Overseer.Instance.Colony;
-        colony.EraChanged += OnEraChanged;
+        Overseer overseer = Overseer.Instance;
+        colony = overseer.Colony;
+        visualEffects = overseer.VisualEffects;
 
-        feedOpenHash = Animator.StringToHash(_feedOpenState);
-        feedCloseHash = Animator.StringToHash(_feedCloseState);
-        RefreshAnimator();
+        feedOpenHash = Animator.StringToHash(feedOpenState);
+        feedCloseHash = Animator.StringToHash(feedCloseState);
+
+        rigs = new GameObject[stageRigs.Length];
+        for (int i = 0; i < stageRigs.Length; i++)
+            rigs[i] = FindChild(stageRigs[i]);
+
+        ShowStage(1);
     }
 
-    private void Start()
+    // Turns the god so its mouth faces the point (the slingshot while it is drawn)
+    public void AimAt(Vector3 worldPoint)
     {
-        tasksCompleted = 0;
-        NewTask();
+        Vector3 d = worldPoint - transform.position;
+        d.y = 0f;
+        if (d.sqrMagnitude < 1e-6f) return;
+
+        aimDir = d.normalized;
+        hasAim = true;
     }
 
-    private void OnDestroy()
+    private void UpdateFacing()
     {
-        if (colony != null) colony.EraChanged -= OnEraChanged;
+        // It finishes turning to the last aim and then stays that way
+        if (!hasAim) return;
+
+        // The model faces local -X
+        Quaternion target = Quaternion.LookRotation(aimDir) * Quaternion.Euler(0f, 90f, 0f);
+
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * Time.deltaTime);
     }
 
     private void Update()
@@ -77,127 +109,142 @@ public class EldritchGod : MonoBehaviour
         transform.localScale = Vector3.Lerp(
             transform.localScale, targetScale, 1f - Mathf.Exp(-scaleSmoothing * Time.deltaTime));
 
+        UpdateFacing();
+
+        if (mouthTimer > 0f)
+        {
+            mouthTimer -= Time.deltaTime;
+            if (mouthTimer <= 0f) CloseMouth();
+        }
+    }
+
+    // Horizontal distance from a point to the god's current body
+    public float FlatDistance(Vector3 point)
+    {
+        // The body may be several colliders; the mouth triggers are not part of it
+        float best = float.MaxValue;
+        foreach (Collider c in bodyColliders)
+        {
+            if (c == null || !c.enabled) continue;
+            // Compare at the collider's own height so a body that floats above the ground still counts
+            Vector3 probe = new Vector3(point.x, c.bounds.center.y, point.z);
+            Vector3 d = probe - c.ClosestPoint(probe);
+            d.y = 0f;
+            best = Mathf.Min(best, d.magnitude);
+        }
+
+        if (best < float.MaxValue) return best;
+
+        Vector3 f = point - transform.position;
+        f.y = 0f;
+        return f.magnitude;
+    }
+
+    public void TakeDamage(int amount)
+    {
         if (IsDead || colony.GameOver) return;
 
-        //TimeLeft -= Time.deltaTime;
-        //Debug.Log("Time left: " + TimeLeft);
-        //if (TimeLeft <= 0f) Die();
+        Health = Mathf.Max(0, Health - amount);
+        if (Health > 0) return;
+
+        IsDead = true;
+        visualEffects.PlayEffect("skull", transform.position + Vector3.up * 0.1f, 0.3f, 4f);
+        Died?.Invoke();
     }
 
-    public void Feed(Human human)
+    public void Eat(Human human)
     {
-        if (IsDead)
+        if (IsDead || colony.GameOver) return;
+
+        visualEffects.PlayEffect("blood", human.transform.position, 0.1f, 3f);
+        human.Consume();
+
+        OpenMouth();
+        mouthTimer = mouthCloseDelay;
+
+        Eaten++;
+        targetScale = baseScale * (1f + Eaten * scalePerMeal);
+
+        if (Eaten >= Required) Evolve();
+    }
+
+    private void Evolve()
+    {
+        Stage++;
+        Eaten = 0;
+        targetScale = baseScale;
+        if (healOnEvolve) Health = maxHealth;
+
+        if (Stage >= FinalStage)
         {
-            human.SetHeld(false);
+            Burp();
+            Ascended?.Invoke();
             return;
         }
-        bool counts = Task.Accepts(human);
 
-        human.Death();
-        
-        if (!counts)
-        {
-            Debug.Log(" GOD NOT SATISFIED. " + Task.Done+ "/" +Task.Required);
-            return;
-        }
-
-
-
-        Grow(growthPerHuman);
-        Task.Done++;
-        Debug.Log("GOD SATISFIED. " + Task.Done+ "/" + Task.Required);
-
-        if (Task.Done >= Task.Required)
-        {
-            multiplier += multiplierStep;
-            tasksCompleted++;
-            if (tasksCompleted >= NextStageThreshold) // REWRITE NORMALLY LATER
-            {
-                if (Stage == 1)
-                {
-                    var monster1 = GetChildGameObject(gameObject, "AR_monster_1_rig");
-                    var monster2 = GetChildGameObject(gameObject, "AR_monster_2_rig");
-                    monster1.SetActive(false);
-                    monster2.SetActive(true);
-
-                    taskText.transform.localPosition = new Vector3(0,0.08f,0);
-                    // GetChildGameObject(gameObject, "AR_monster_1_rig").SetActive(false);
-                    // GetChildGameObject(gameObject, "AR_monster_2_rig").SetActive(true);
-                }
-                else
-                {
-                    var monster2 = GetChildGameObject(gameObject, "AR_monster_2_rig");
-                    var monster3 = GetChildGameObject(gameObject, "AR_monster_3_rig");
-                    monster2.SetActive(false);
-                    monster3.SetActive(true);
-                    
-                    taskText.transform.localPosition = new Vector3(0,0.24f,0);
-                }
-                
-                RefreshAnimator();
-                tasksCompleted = 0;
-                Stage++;
-            }
-
-            NewTask();
-        }
-        else
-        {
-            TaskChanged?.Invoke(Task);
-        }
+        ShowStage(Stage);
+        Burp();
+        Evolved?.Invoke(Stage);
     }
 
-    private void Grow(int amount)
+    // Kills every living enemy; buildings and the player's own cultists are spared
+    private void Burp()
     {
-        if (maxGrowth > 0 && growth >= maxGrowth) return;
+        visualEffects.PlayEffect("explosion", transform.position + Vector3.up * 0.05f, burpEffectScale, 3f);
 
-        growth += amount;
-        if (maxGrowth > 0) growth = Mathf.Min(growth, maxGrowth);
+        OpenMouth();
+        mouthTimer = burpMouthTime;
+        transform.localScale *= burpScalePunch;
 
-        targetScale = baseScale * SizeMultiplier;
-    }
-
-    private void NewTask()
-    {
-        Profession professions = Profession.Any;
-        int eraMask = (1 << colony.Era) - 1;
-
-        // Build the task around a living human so at least one of them satisfies it
-        var humans = colony.Humans;
-        if (humans.Count > 0)
+        var humans = new List<Human>(colony.Humans);
+        foreach (Human h in humans)
         {
-            Human seed = humans[Random.Range(0, humans.Count)];
-            professions = seed.Profession | (Profession)Random.Range(0, (int)Profession.Any + 1);
-            eraMask = (1 << (seed.Era - 1)) | Random.Range(0, 1 << colony.Era);
+            if (h != null && !h.IsFriendly) h.Kill();
         }
 
-        Task = new GodTask
-        {
-            Professions = professions,
-            EraMask = eraMask,
-            Required = Mathf.CeilToInt(baseRequired * multiplier)
-        };
-        Debug.Log("GOD DEMANDS " + Task.Professions + ", eras mask " + Task.EraMask + ". " + Task.Done+"/"+Task.Required);
-        
-        //TimeLeft = taskTimeMinutes * 60f;
-        TaskChanged?.Invoke(Task);
+        Burped?.Invoke();
     }
 
-    private void OnEraChanged(int era)
+    private void ShowStage(int stage)
     {
-        multiplier = 1f;
+        int index = stage - 1;
+        for (int i = 0; i < rigs.Length; i++)
+        {
+            if (rigs[i] != null) rigs[i].SetActive(i == index);
+        }
+
+        GameObject rig = rigs[index];
+        animator = rig != null ? rig.GetComponent<Animator>() : null;
+        var found = new System.Collections.Generic.List<Collider>();
+        if (rig != null)
+        {
+            foreach (Collider c in rig.GetComponentsInChildren<Collider>())
+                if (!c.isTrigger) found.Add(c);
+        }
+        bodyColliders = found.ToArray();
+        mouthOpen = false;
+
+        if (label != null && index < labelHeights.Length)
+            label.localPosition = new Vector3(0f, labelHeights[index], 0f);
     }
 
     public void OpenMouth()
     {
+        mouthTimer = 0f;
         if (IsDead || mouthOpen) return;
 
         mouthOpen = true;
         Play(feedOpenHash);
     }
 
+    public void CloseMouthSoon()
+    {
+        if (mouthOpen) mouthTimer = mouthCloseDelay;
+    }
+
     public void CloseMouth()
     {
+        mouthTimer = 0f;
         if (!mouthOpen) return;
 
         mouthOpen = false;
@@ -209,26 +256,12 @@ public class EldritchGod : MonoBehaviour
         if (animator != null) animator.CrossFadeInFixedTime(state, animFade);
     }
 
-    // each stage has its own
-    private void RefreshAnimator()
+    private GameObject FindChild(string childName)
     {
-        animator = GetComponentInChildren<Animator>();
-        mouthOpen = false;
-    }
-
-    private void Die()
-    {
-        IsDead = true;
-        Died?.Invoke();
-    }
-    
-    private GameObject GetChildGameObject(GameObject fromGameObject, string withName)
-    {
-        var allKids = fromGameObject.GetComponentsInChildren<Transform>(true);
-        Debug.Log(allKids);
-        var kid = allKids.FirstOrDefault(k => k.gameObject.name == withName);
-        Debug.Log(kid);
-        if (kid == null) return null;
-        return kid.gameObject;
+        foreach (Transform t in GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == childName) return t.gameObject;
+        }
+        return null;
     }
 }

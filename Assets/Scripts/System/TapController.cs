@@ -19,7 +19,10 @@ public class ARTapController : MonoBehaviour
         var pointer = Pointer.current;
         if (pointer == null || !pointer.press.wasPressedThisFrame) return;
 
-        if (!overseer.RaycastPlane(pointer.position.ReadValue(), out Pose pose)) return;
+        Vector2 screen = pointer.position.ReadValue();
+        if (overseer.Hud != null && overseer.Hud.IsOverUI(screen)) return;
+
+        if (!overseer.RaycastPlane(screen, out Pose pose)) return;
 
         Vector3 toCamera = overseer.Cam.transform.position - pose.position;
         toCamera.y = 0f;

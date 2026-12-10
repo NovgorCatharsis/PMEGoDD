@@ -8,32 +8,33 @@ namespace DefaultNamespace
         [SerializeField] private GameObject explosion;
         [SerializeField] private GameObject blood;
         [SerializeField] private GameObject skull;
-        
-        private GameObject _effect;
+
         public void PlayEffect(string effectName, Transform objectTransform, float effectScale, float effectLifetime)
         {
-            switch (effectName)
-            {
-                case "smokePuff":
-                    _effect = smokePuff;
-                    break;
-                case "explosion":
-                    _effect = explosion;
-                    break;
-                case "blood":
-                    _effect = blood;
-                    break;
-                case "skull":
-                    _effect = skull;
-
-                    break;
-            }
-            if (_effect == null) return;
-
-            GameObject fx = Instantiate(_effect, objectTransform.position, objectTransform.rotation);
-            fx.transform.localScale = _effect.transform.localScale * effectScale;
-            Destroy(fx, effectLifetime);
+            PlayEffect(effectName, objectTransform.position, effectScale, effectLifetime, objectTransform.rotation);
         }
 
+        public void PlayEffect(string effectName, Vector3 position, float effectScale, float effectLifetime)
+        {
+            PlayEffect(effectName, position, effectScale, effectLifetime, Quaternion.identity);
+        }
+
+        private void PlayEffect(string effectName, Vector3 position, float effectScale, float effectLifetime,
+            Quaternion rotation)
+        {
+            GameObject prefab = effectName switch
+            {
+                "smokePuff" => smokePuff,
+                "explosion" => explosion,
+                "blood" => blood,
+                "skull" => skull,
+                _ => null
+            };
+            if (prefab == null) return;
+
+            GameObject fx = Instantiate(prefab, position, rotation);
+            fx.transform.localScale = prefab.transform.localScale * effectScale;
+            Destroy(fx, effectLifetime);
+        }
     }
 }
