@@ -49,6 +49,8 @@ MonoBehaviour:
   radius: 0.025
   spawnGap: 0.005
   frontYaw: -90
+  maxHealth: 200
+  impactCooldown: 0.3
   spawnInterval: 3.5
   intervalJitter: 0.25
   spawnAngleJitter: 40
@@ -58,12 +60,10 @@ MonoBehaviour:
   maxGroupSize: 3
   groupSpacing: 2.6
   spawnEntries:
-  - prefab: {fileID: 8629066714110742392, guid: a45a44503b5f5b3489e9521d821e7032, type: 3}
-    weight: 0.4
-  - prefab: {fileID: 8629066714110742392, guid: 6c99f0304ca8d5a49ab8e3567645f510, type: 3}
-    weight: 0.3
-  - prefab: {fileID: 8629066714110742392, guid: 6ceb267646ba5d34887eb3572070c805, type: 3}
-    weight: 0.3
+  - prefab: {fileID: 4613438915261390785, guid: ab3c7986355822c45820be0c0052e18d, type: 3}
+    weight: 1
+  - prefab: {fileID: 2303326482214300666, guid: 0b7586dce4926bc489dd790f6f74090b, type: 3}
+    weight: 1
 --- !u!65 &6337406730150624250
 BoxCollider:
   m_ObjectHideFlags: 0

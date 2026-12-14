@@ -1,8 +1,7 @@
-﻿// Placeholder soldier kinds; stats live on each soldier prefab's Human component
 public enum SoldierType
 {
-    Grunt,
-    Runner,
-    Brute,
+    Warrior1,
+    Warrior2,
+    Warrior3,
     Cultist
 }

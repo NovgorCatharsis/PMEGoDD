@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using DefaultNamespace;
+using TMPro;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
@@ -18,10 +19,40 @@ public class Overseer : MonoBehaviour
     [SerializeField] private SpellCaster spells;
     [SerializeField] private SlingshotInput slingshot;
     [SerializeField] private UI.HUD hud;
+    [Tooltip("Font of every text in the game: the HUD, the god's counters and the damage numbers")]
+    [SerializeField] private Font uiFont;
+
+    private static TMP_FontAsset worldFont;
 
     public SpellCaster Spells => spells;
     public SlingshotInput Slingshot => slingshot;
     public UI.HUD Hud => hud;
+    public Font UIFont => uiFont;
+
+    // The same font for TextMeshPro texts in the world, built from it once and reused after a restart
+    // The same black rim the HUD texts have. The shader variant gets into builds through the TextMesh Pro
+    // outline preset in its Resources folder
+    private static void AddOutline(Material material)
+    {
+        material.EnableKeyword(ShaderUtilities.Keyword_Outline);
+        material.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+        material.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.2f);
+        material.SetFloat(ShaderUtilities.ID_FaceDilate, 0.2f); // keeps the white letters from getting thinner
+    }
+
+    public TMP_FontAsset WorldFont
+    {
+        get
+        {
+            if (uiFont != null && (worldFont == null || worldFont.sourceFontFile != uiFont))
+            {
+                worldFont = TMP_FontAsset.CreateFontAsset(uiFont);
+                AddOutline(worldFont.material);
+            }
+            return worldFont;
+        }
+    }
+
     public ARRaycastManager RaycastManager => raycastManager;
     public ARPlaneManager PlaneManager => planeManager;
     public Camera Cam => camera;

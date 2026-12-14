@@ -4,25 +4,42 @@
         <ui:VisualElement name="TopContainer" class="top">
             <ui:VisualElement name="LeftColumn" class="column left">
                 <ui:VisualElement name="SpellButton" class="spell-button">
-                    <ui:Label text="Spells" name="SpellButtonLabel" class="spell-button-label"/>
+                    <ui:VisualElement name="SpellButtonIcon" class="icon"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="SpellList" class="spell-list"/>
             </ui:VisualElement>
-            <ui:VisualElement name="RightColumn" class="column right">
-                <ui:VisualElement name="ManaBar" class="mana-bar">
-                    <ui:VisualElement name="ManaFill" class="mana-fill"/>
-                    <ui:Label text="Mana" name="ManaLabel" class="mana-label"/>
+            <ui:VisualElement name="StatsRow" class="stats">
+                <ui:VisualElement name="VictimStat" class="stat">
+                    <ui:VisualElement name="VictimIcon" class="icon"/>
+                    <ui:Label text="0/0" name="VictimLabel" class="text"/>
                 </ui:VisualElement>
-                <ui:Label text="" name="TechnologyLabel" class="labels"/>
-                <ui:Label text="" name="StageLabel" class="labels"/>
+                <ui:VisualElement name="HealthStat" class="stat">
+                    <ui:VisualElement name="HealthIcon" class="icon"/>
+                    <ui:Label text="0/0" name="HealthLabel" class="text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="ManaStat" class="stat">
+                    <ui:VisualElement name="ManaIcon" class="icon"/>
+                    <ui:Label text="0/0" name="ManaLabel" class="text"/>
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="CenterContainer" class="center">
-            <ui:Label text="" name="ResultLabel" class="labels result"/>
+            <ui:Label text="" name="ResultLabel" class="text result"/>
         </ui:VisualElement>
         <ui:VisualElement name="BottomContainer" class="bottom">
             <ui:VisualElement name="HoldBar" class="hold-bar">
                 <ui:VisualElement name="HoldFill" class="hold-fill"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="EndOverlay" class="end-overlay">
+            <ui:VisualElement name="EndPanel" class="end-panel">
+                <ui:Label text="" name="EndMessage" class="text end-message"/>
+                <ui:VisualElement name="PlayAgainButton" class="end-button">
+                    <ui:Label text="Play again" class="text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="ExitButton" class="end-button">
+                    <ui:Label text="Exit" class="text"/>
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

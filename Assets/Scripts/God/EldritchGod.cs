@@ -33,6 +33,12 @@ public class EldritchGod : MonoBehaviour
     [SerializeField] private float burpScalePunch = 1.25f;
     [SerializeField] private float burpMouthTime = 1.5f;
     [SerializeField] private float burpEffectScale = 0.35f;
+    [SerializeField] private float burpDamage = 1000f;
+    [Tooltip("Health restored by a soldier eaten, up to the maximum")]
+    [SerializeField] private int healthPerMeal = 1;
+    [SerializeField, Range(0f, 1f)] private float healChance = 0.5f;
+    [Tooltip("Poison cloud at the mouth; grows a quarter with every stage")]
+    [SerializeField] private float burpCloudScale = 0.075f;
 
     // Stage 1..3 have models; reaching the stage after the last one is the win
     public int Stage { get; private set; } = 1;
@@ -61,6 +67,7 @@ public class EldritchGod : MonoBehaviour
     private float mouthTimer;
     private int feedOpenHash;
     private int feedCloseHash;
+    private Transform mouth;
 
     private void Awake()
     {
@@ -121,23 +128,43 @@ public class EldritchGod : MonoBehaviour
     // Horizontal distance from a point to the god's current body
     public float FlatDistance(Vector3 point)
     {
+        ClosestBodyPoint(point, out float distance);
+        return distance;
+    }
+
+    // The nearest point of the god's body to walk to (so soldiers head for the body that is really there,
+    // also after the god has turned); distance is the horizontal gap to it
+    public Vector3 ClosestBodyPoint(Vector3 point, out float distance)
+    {
         // The body may be several colliders; the mouth triggers are not part of it
         float best = float.MaxValue;
+        Vector3 bestPoint = transform.position;
         foreach (Collider c in bodyColliders)
         {
             if (c == null || !c.enabled) continue;
             // Compare at the collider's own height so a body that floats above the ground still counts
             Vector3 probe = new Vector3(point.x, c.bounds.center.y, point.z);
-            Vector3 d = probe - c.ClosestPoint(probe);
+            Vector3 closest = c.ClosestPoint(probe);
+            Vector3 d = probe - closest;
             d.y = 0f;
-            best = Mathf.Min(best, d.magnitude);
+
+            float m = d.magnitude;
+            if (m >= best) continue;
+
+            best = m;
+            bestPoint = closest;
         }
 
-        if (best < float.MaxValue) return best;
+        if (best < float.MaxValue)
+        {
+            distance = best;
+            return bestPoint;
+        }
 
         Vector3 f = point - transform.position;
         f.y = 0f;
-        return f.magnitude;
+        distance = f.magnitude;
+        return transform.position;
     }
 
     public void TakeDamage(int amount)
@@ -145,6 +172,7 @@ public class EldritchGod : MonoBehaviour
         if (IsDead || colony.GameOver) return;
 
         Health = Mathf.Max(0, Health - amount);
+        SoundManager.Play(Sfx.GodHit, SoundSource);
         if (Health > 0) return;
 
         IsDead = true;
@@ -159,13 +187,33 @@ public class EldritchGod : MonoBehaviour
         visualEffects.PlayEffect("blood", human.transform.position, 0.1f, 3f);
         human.Consume();
 
-        OpenMouth();
-        mouthTimer = mouthCloseDelay;
+        Swallow();
 
         Eaten++;
+        if (UnityEngine.Random.value < healChance) Health = Mathf.Min(MaxHealth, Health + healthPerMeal);
         targetScale = baseScale * (1f + Eaten * scalePerMeal);
 
+        SoundManager.Play(Sfx.SmallBurp, SoundSource);
         if (Eaten >= Required) Evolve();
+    }
+
+    // A cultist goes down the throat without exploding and without counting toward the next stage
+    public void EatCultist(Human human)
+    {
+        if (IsDead || colony.GameOver) return;
+
+        human.Consume();
+        Swallow();
+        SoundManager.Play(Sfx.Nyah, SoundSource);
+    }
+
+    // Where the god's own sounds come from
+    private Transform SoundSource => mouth != null ? mouth : transform;
+
+    private void Swallow()
+    {
+        OpenMouth();
+        mouthTimer = mouthCloseDelay;
     }
 
     private void Evolve()
@@ -187,10 +235,14 @@ public class EldritchGod : MonoBehaviour
         Evolved?.Invoke(Stage);
     }
 
-    // Kills every living enemy; buildings and the player's own cultists are spared
+    // Hits every living enemy for burpDamage; buildings and the player's own cultists are spared
     private void Burp()
     {
         visualEffects.PlayEffect("explosion", transform.position + Vector3.up * 0.05f, burpEffectScale, 3f);
+        Vector3 cloudAt = mouth != null ? mouth.position : transform.position + Vector3.up * 0.05f;
+        visualEffects.PlayEffect("poison", cloudAt, burpCloudScale * (1f + 0.25f * (Mathf.Min(Stage, stageRigs.Length) - 1)), 4.5f);
+        SoundManager.Play(Sfx.Explosion, SoundSource);
+        SoundManager.Play(Sfx.Burp, SoundSource);
 
         OpenMouth();
         mouthTimer = burpMouthTime;
@@ -199,7 +251,7 @@ public class EldritchGod : MonoBehaviour
         var humans = new List<Human>(colony.Humans);
         foreach (Human h in humans)
         {
-            if (h != null && !h.IsFriendly) h.Kill();
+            if (h != null && !h.IsFriendly) h.TakeDamage(burpDamage);
         }
 
         Burped?.Invoke();
@@ -222,6 +274,8 @@ public class EldritchGod : MonoBehaviour
                 if (!c.isTrigger) found.Add(c);
         }
         bodyColliders = found.ToArray();
+        GodMouth trigger = rig != null ? rig.GetComponentInChildren<GodMouth>(true) : null;
+        mouth = trigger != null ? trigger.transform : null;
         mouthOpen = false;
 
         if (label != null && index < labelHeights.Length)

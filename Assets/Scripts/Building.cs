@@ -18,6 +18,11 @@ public class Building : MonoBehaviour
     [Tooltip("Yaw (degrees) of the model's door/front relative to its local +Z; the colony turns the front toward the god")]
     [SerializeField] private float frontYaw;
 
+    [Header("Health")]
+    [Tooltip("Height above the building where damage numbers appear")]
+    [SerializeField] private float damageNumberHeight = 0.12f;
+    [SerializeField] private float maxHealth = 100f;
+
     [Header("Spawning")]
     [SerializeField] private float spawnInterval = 6f;
     [Tooltip("Each wait is the interval times a random factor in 1 +/- this value")]
@@ -35,17 +40,22 @@ public class Building : MonoBehaviour
 
     public float Radius => radius;
     public float FrontYaw => frontYaw;
+    public float Health { get; private set; }
+    public float MaxHealth => maxHealth;
 
     private Overseer overseer;
     private Colony colony;
     private VisualEffects visualEffects;
     private float timer;
+    private float nextImpactTime;
+    private bool demolished;
 
     private void Awake()
     {
         overseer = Overseer.Instance;
         colony = overseer.Colony;
         colony.RegisterBuilding(this);
+        Health = maxHealth;
         visualEffects = overseer.VisualEffects;
         timer = NextInterval();
     }
@@ -90,9 +100,31 @@ public class Building : MonoBehaviour
         return Random.Range(1, maxGroupSize + 1);
     }
 
+    public void TakeDamage(float amount)
+    {
+        if (demolished || amount <= 0f) return;
+
+        DamageNumbers.Show(transform.position + Vector3.up * damageNumberHeight, amount, true);
+        Health -= amount;
+        if (Health <= 0f) Demolish();
+    }
+
+    // Collision damage with a cooldown, so a soldier rolling against a wall cannot chain hits
+    public void TakeImpact(float amount)
+    {
+        if (demolished || Time.time < nextImpactTime) return;
+
+        nextImpactTime = Time.time + CombatSettings.Current.ImpactCooldown;
+        TakeDamage(amount);
+    }
+
     public void Demolish()
     {
+        if (demolished) return;
+        demolished = true;
+
         visualEffects.PlayEffect("explosion", transform.position, 0.1f, 3f);
+        SoundManager.Play(Sfx.Explosion, transform.position);
         Destroy(gameObject);
     }
 
@@ -155,6 +187,12 @@ public class Building : MonoBehaviour
         Vector3 pos = transform.position + toGod * (radius + prefab.Radius + spawnGap);
         pos.y = overseer.GroundAt(pos, out Vector3 ground) ? ground.y : colony.GroundY;
         return HumanPool.Get(prefab, pos, Quaternion.LookRotation(toGod));
+    }
+
+    // Seconds until the next group, e.g. 0 to start spawning right away
+    public void SetSpawnTimer(float seconds)
+    {
+        timer = seconds;
     }
 
     private Human PickPrefab()

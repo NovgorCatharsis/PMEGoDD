@@ -23,6 +23,8 @@ public class Colony : MonoBehaviour
     [Tooltip("Distance from the god's center to the first tent")]
     [SerializeField] private float firstBuildingDistance = 0.5f;
     [SerializeField] private float firstBuildingSpread = 60f;
+    [Tooltip("Seconds before the first tent sends its first group (0 = immediately)")]
+    [SerializeField] private float firstSpawnDelay = 0f;
     [Tooltip("Ring around the god's center where later buildings appear (x = min, y = max)")]
     [SerializeField] private Vector2 buildingDistance = new Vector2(0.35f, 0.6f);
     [Tooltip("Minimum gap between any building and the god's body surface (stage-aware, applies to the first tent too)")]
@@ -39,8 +41,8 @@ public class Colony : MonoBehaviour
     [SerializeField] private float spawnRampPerMinute = 0.15f;
     [Tooltip("Spawn speed multiplier per god stage (element 0 = stage 1). Higher = faster spawning")]
     [SerializeField] private float[] stageSpawnRate = { 1f, 1f, 1f };
-    [Tooltip("Spawn speed multiplier per building tier (element 0 = tents, 1 = houses, 2 = castles)")]
-    [SerializeField] private float[] tierSpawnRate = { 1f, 1f, 1f };
+    [Tooltip("Spawn speed multiplier per building tier (element 0 = tents, 1 = barracks, 2 = castles). x = at the start of a god stage, y = at the end of it; it changes smoothly with the stage progress (meals eaten / meals required)")]
+    [SerializeField] private Vector2[] tierSpawnRate = { Vector2.one, Vector2.one, Vector2.one };
     [SerializeField] private int maxHumans = 80;
 
     [Header("Physics")]
@@ -53,7 +55,25 @@ public class Colony : MonoBehaviour
     public int Tier { get; private set; }
     public float GroundY { get; private set; }
     public float SpawnRateMultiplier =>
-        (1f + spawnRampPerMinute * Elapsed / 60f) * Pick(stageSpawnRate, overseer != null && overseer.God != null ? overseer.God.Stage - 1 : 0) * Pick(tierSpawnRate, Tier);
+        (1f + spawnRampPerMinute * Elapsed / 60f) * Pick(stageSpawnRate, overseer != null && overseer.God != null ? overseer.God.Stage - 1 : 0) * TierRate();
+
+    // Share of the current god stage that is done: 0 right after an evolution, approaching 1 before the next one
+    public float StageProgress
+    {
+        get
+        {
+            EldritchGod g = overseer != null ? overseer.God : null;
+            return g != null && g.Required > 0 ? Mathf.Clamp01((float)g.Eaten / g.Required) : 0f;
+        }
+    }
+
+    private float TierRate()
+    {
+        if (tierSpawnRate == null || tierSpawnRate.Length == 0) return 1f;
+
+        Vector2 range = tierSpawnRate[Mathf.Clamp(Tier, 0, tierSpawnRate.Length - 1)];
+        return Mathf.Max(0f, Mathf.Lerp(range.x, range.y, StageProgress));
+    }
 
     private static float Pick(float[] values, int index)
     {
@@ -146,7 +166,8 @@ public class Colony : MonoBehaviour
         for (int i = 0; i < 20 && !ClearOfGod(god.transform.position + dir * dist); i++)
             dist += 0.05f;
 
-        Build(buildingPrefabs[0], Grounded(god.transform.position + dir * dist));
+        Building first = Build(buildingPrefabs[0], Grounded(god.transform.position + dir * dist));
+        if (first != null) first.SetSpawnTimer(firstSpawnDelay);
 
         Elapsed = 0f;
         Tier = 0;

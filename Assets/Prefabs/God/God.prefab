@@ -83,7 +83,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4849016597016859019
 Transform:
   m_ObjectHideFlags: 0
@@ -620,7 +620,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EldritchGod
   maxHealth: 20
   healOnEvolve: 1
-  eatToEvolve: 060000000a0000000e000000i
+  eatToEvolve: 140000003200000064000000i
   stageRigs:
   - AR_monster_1_rig
   - AR_monster_2_rig
@@ -630,16 +630,19 @@ MonoBehaviour:
   - 0.08
   - 0.24
   label: {fileID: 4849016597016859019}
-  scalePerMeal: 0.015
+  scalePerMeal: 0
   scaleSmoothing: 10
   animFade: 0.15
   feedOpenState: Feed_Open
   feedCloseState: Feed_Close
   mouthCloseDelay: 0.8
-  turnSpeed: 360
+  turnSpeed: 180
   burpScalePunch: 1.25
   burpMouthTime: 1.5
   burpEffectScale: 0.35
+  burpDamage: 1000
+  healthPerMeal: 1
+  burpCloudScale: 0.075
 --- !u!1 &9136025165667707183
 GameObject:
   m_ObjectHideFlags: 0
@@ -717,15 +720,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 2b552723b724b8c4a94192c99e6b91bb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.1
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2b552723b724b8c4a94192c99e6b91bb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.1
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2b552723b724b8c4a94192c99e6b91bb, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.1
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 2b552723b724b8c4a94192c99e6b91bb, type: 3}
       propertyPath: m_LocalPosition.x
@@ -859,15 +862,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 952f60ad249c2694d9f43f736389e6de, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.1
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 952f60ad249c2694d9f43f736389e6de, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.1
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 952f60ad249c2694d9f43f736389e6de, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.1
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 952f60ad249c2694d9f43f736389e6de, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1025,15 +1028,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: f6ad4738dc344634db8343051599bf92, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.1
+      value: 0.06
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f6ad4738dc344634db8343051599bf92, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.1
+      value: 0.06
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f6ad4738dc344634db8343051599bf92, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.1
+      value: 0.06
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: f6ad4738dc344634db8343051599bf92, type: 3}
       propertyPath: m_LocalPosition.x

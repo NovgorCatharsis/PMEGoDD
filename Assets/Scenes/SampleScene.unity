@@ -400,24 +400,40 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpellCaster
   spells:
-  - displayName: Test Spell A
-    icon: {fileID: 0}
-    iconColor: {r: 0.35, g: 0.6, b: 1, a: 1}
-    manaCost: 20
-    kind: 0
-  - displayName: Test Spell B
-    icon: {fileID: 0}
+  - displayName: Fire Breath
+    icon: {fileID: 21300000, guid: 8cfb7309ecb4fa14fa40431963ae59ea, type: 3}
     iconColor: {r: 0.3, g: 0.85, b: 0.6, a: 1}
     manaCost: 30
+    unlockStage: 1
     kind: 1
   - displayName: Cultist
-    icon: {fileID: 0}
+    icon: {fileID: 21300000, guid: e33073c12a1212141bb271ff12a51209, type: 3}
     iconColor: {r: 0.8, g: 0.25, b: 0.9, a: 1}
-    manaCost: 35
+    manaCost: 50
+    unlockStage: 2
     kind: 2
-  maxMana: 100
-  manaPerSecond: 4
+  - displayName: Ice
+    icon: {fileID: 21300000, guid: 6becf50c5d862904cacebdac87f15502, type: 3}
+    iconColor: {r: 0.35, g: 0.6, b: 1, a: 1}
+    manaCost: 60
+    unlockStage: 3
+    kind: 0
+  maxManaByStage:
+  - 50
+  - 75
+  - 100
+  manaPerSecond: 2
   cultistPrefab: {fileID: 8629066714110742392, guid: 1e3a2e738ec08744eb9c8607c6ce7745, type: 3}
+  iceRadius: 0.12
+  freezeSeconds: 5
+  iceEffectScale: 0.12
+  fireDuration: 3
+  fireLength: 0.3
+  fireStartHalfWidth: 0.04
+  fireEndHalfWidth: 0.12
+  fireDamagePerSecond: 10
+  fireTickSeconds: 0.5
+  fireEffectScale: 0.1
 --- !u!4 &46668667
 Transform:
   m_ObjectHideFlags: 0
@@ -563,6 +579,7 @@ MonoBehaviour:
   spells: {fileID: 46668666}
   slingshot: {fileID: 1233729729}
   hud: {fileID: 679369781}
+  uiFont: {fileID: 12800000, guid: 2e0dec729cbd5d643ab382a506cf22aa, type: 3}
 --- !u!1 &145380978
 GameObject:
   m_ObjectHideFlags: 0
@@ -1221,6 +1238,176 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2512387470890420967, guid: 48cb3fb68c91eb94999fd99957eb0cae, type: 3}
   m_PrefabInstance: {fileID: 331264285}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &238131787
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 238131789}
+  - component: {fileID: 238131788}
+  m_Layer: 0
+  m_Name: SoundManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &238131788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238131787}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24e1a5dce7cd2104c94fc021d48d4aaf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SoundManager
+  music: {fileID: 8300000, guid: 9f9d0c75478673c4eaaf210ab04cd2cb, type: 3}
+  musicVolume: 0.02
+  effectsVolume: 0.5
+  maxSounds: 100
+  winSound: {fileID: 8300000, guid: 5943fd0da67169246af9684a74742000, type: 3}
+  lossSound: {fileID: 8300000, guid: 6c4dfccb5f44dbf43be5d1ad7a1ace5c, type: 3}
+  resultVolume: 0.2
+  fullVolumeDistance: 0.7
+  silentDistance: 4
+  cues:
+  - id: 0
+    variants:
+    - clip: {fileID: 8300000, guid: 5f5b5da03abb84041bb8c280e2f59738, type: 3}
+      volume: 0.1
+      startAt: 0.07
+    - clip: {fileID: 8300000, guid: 2368b1052d3a46b4ebe3932468a32b66, type: 3}
+      volume: 0.05
+      startAt: 0.05
+    chance: 0.25
+    pitchJitter: 0.1
+    maxDelay: 0.12
+  - id: 1
+    variants:
+    - clip: {fileID: 8300000, guid: c5255556525cca24388ff7599ed2a491, type: 3}
+      volume: 0.05
+      startAt: 0.75
+    chance: 1
+    pitchJitter: 0.1
+    maxDelay: 0
+  - id: 2
+    variants:
+    - clip: {fileID: 8300000, guid: 9b9fca9673afb5948b178edc82358f44, type: 3}
+      volume: 0.1
+      startAt: 0.06
+    chance: 1
+    pitchJitter: 0.1
+    maxDelay: 0
+  - id: 3
+    variants:
+    - clip: {fileID: 8300000, guid: 7b8f4080254cbb94fbcfe31d5e14dea5, type: 3}
+      volume: 0.07
+      startAt: 0.03904762
+    - clip: {fileID: 8300000, guid: db2cea20c17a1b640bb301c0ad27657e, type: 3}
+      volume: 0.07
+      startAt: 0.11672916
+    chance: 1
+    pitchJitter: 0.1
+    maxDelay: 0
+  - id: 4
+    variants:
+    - clip: {fileID: 8300000, guid: 83005affae0b1b14f83db6c3fcc95829, type: 3}
+      volume: 0.05
+      startAt: 0.03
+    chance: 1
+    pitchJitter: 0.08
+    maxDelay: 0
+  - id: 5
+    variants:
+    - clip: {fileID: 8300000, guid: 00602ac003be3e246887aea316f11712, type: 3}
+      volume: 0.1
+      startAt: 0.1
+    chance: 1
+    pitchJitter: 0.03
+    maxDelay: 0
+  - id: 6
+    variants:
+    - clip: {fileID: 8300000, guid: 4f44b4eb79a94a947a1256368a95ccc9, type: 3}
+      volume: 0.1
+      startAt: 0.06
+    chance: 1
+    pitchJitter: 0.03
+    maxDelay: 0
+  - id: 7
+    variants:
+    - clip: {fileID: 8300000, guid: 5a7d119f138a9b64481e20c0ce2770e7, type: 3}
+      volume: 0.2
+      startAt: 0.03
+    chance: 1
+    pitchJitter: 0.03
+    maxDelay: 0
+  - id: 8
+    variants:
+    - clip: {fileID: 8300000, guid: dfdfabc64c35676449e38df196d41b86, type: 3}
+      volume: 0.08
+      startAt: 0.03
+    chance: 1
+    pitchJitter: 0.1
+    maxDelay: 0
+  - id: 11
+    variants:
+    - clip: {fileID: 8300000, guid: eb214c071b7f7ec42a42f6a312a35ec9, type: 3}
+      volume: 0.1
+      startAt: 0.25
+    chance: 1
+    pitchJitter: 0.03
+    maxDelay: 0
+  - id: 12
+    variants:
+    - clip: {fileID: 8300000, guid: c6cd5df7beaea2d469a4219266b3de6e, type: 3}
+      volume: 0.1
+      startAt: 0.1
+    chance: 1
+    pitchJitter: 0.08
+    maxDelay: 0
+  - id: 13
+    variants:
+    - clip: {fileID: 8300000, guid: ca2b1b82c26c72b4cb51dd7f58eac912, type: 3}
+      volume: 0.07
+      startAt: 0
+    - clip: {fileID: 8300000, guid: 181c90abe9893724d95ea6a709bf8f41, type: 3}
+      volume: 0.07
+      startAt: 0
+    - clip: {fileID: 8300000, guid: 56af2949fe763c24998e06a3a425de01, type: 3}
+      volume: 0.07
+      startAt: 0
+    chance: 1
+    pitchJitter: 0.1
+    maxDelay: 0
+  - id: 14
+    variants:
+    - clip: {fileID: 8300000, guid: e955d2f9fd463cc438f1601e29cbeb01, type: 3}
+      volume: 0.25
+      startAt: 0
+    chance: 1
+    pitchJitter: 0.1
+    maxDelay: 0
+--- !u!4 &238131789
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 238131787}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!224 &239212525 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6234637625423282862, guid: ef3886a9667424aedaa5b3b3e1285dbb, type: 3}
@@ -2427,6 +2614,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UI.HUD
   UIPanel: {fileID: 230884882}
+  victimIcon: {fileID: 21300002, guid: 1eaee135ce037439d925cee5e41ce026, type: 3}
+  healthIcon: {fileID: 21300040, guid: 1eaee135ce037439d925cee5e41ce026, type: 3}
+  manaIcon: {fileID: 21300052, guid: 1eaee135ce037439d925cee5e41ce026, type: 3}
+  spellbookIcon: {fileID: 21300000, guid: 6348c13546e94be40a8b8eb97aabc72e, type: 3}
 --- !u!1 &690328644
 GameObject:
   m_ObjectHideFlags: 0
@@ -5385,6 +5576,7 @@ MonoBehaviour:
   holdTime: 0.25
   tapMaxDragPixels: 30
   killRadius: 0.05
+  tapDamage: 20
   captureRadius: 0.08
   maxCaptured: 12
   holdHeight: 0.08
@@ -6799,6 +6991,56 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1545687380}
   m_CullTransparentMesh: 1
+--- !u!1 &1696912700
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1696912702}
+  - component: {fileID: 1696912701}
+  m_Layer: 0
+  m_Name: CombatSettings
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1696912701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1696912700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad9236ddfec3fba42be6360dd40fd8db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CombatSettings
+  minImpactSpeed: 0.5
+  maxImpactSpeed: 5
+  minImpactDamage: 2.5
+  maxImpactDamage: 25
+  buildingImpactShare: 0.1
+  impactCooldown: 0.3
+--- !u!4 &1696912702
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1696912700}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1756045394
 GameObject:
   m_ObjectHideFlags: 0
@@ -8167,6 +8409,11 @@ MonoBehaviour:
   explosion: {fileID: 8194992990867289339, guid: 67e6986aca2c9d84692622c338dbb356, type: 3}
   blood: {fileID: 4553287630450876385, guid: 7769c5dedd4dbf84db62bb6540b7b57a, type: 3}
   skull: {fileID: 5985634496115995773, guid: 8710289eaa242a64d9ab98891c7406e8, type: 3}
+  iceHit: {fileID: 5112403345868107898, guid: cf86a0d44d2038249b9638cab5cc11b3, type: 3}
+  fireBreath: {fileID: 8764043878647920493, guid: a1855b42a06fa0741b8c7335f2d4b223, type: 3}
+  poisonCloud: {fileID: 4425129568585013132, guid: 427e9263e3345cc41a5de8941d41cd05, type: 3}
+  prewarmCount: 8
+  maxActivePerEffect: 40
 --- !u!1 &2086985258
 GameObject:
   m_ObjectHideFlags: 0
@@ -8751,30 +8998,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Colony
   buildingPrefabs:
   - {fileID: 5670621007398088349, guid: afd4dfcc8ad338f48a5c85d56eae5305, type: 3}
-  - {fileID: 2233115149322521038, guid: b64866fb9a0721c4187c065239026305, type: 3}
+  - {fileID: 2233115149322521038, guid: cc4d8852654e1c14abc97954612d9199, type: 3}
   - {fileID: 941771236688382212, guid: 470ca6588fc158040aeb31059d5a736c, type: 3}
   tierUpgradeTimes:
   - 120
   - 240
   firstBuildingDistance: 0.7
   firstBuildingSpread: 60
+  firstSpawnDelay: 0
   buildingDistance: {x: 0.7, y: 1}
   minDistanceFromGod: 0.3
   buildingSpacing: 0.1
   placementAttempts: 20
   rebuildDelay: 8
   firstNewBuildingTime: 20
-  newBuildingInterval: 15
-  maxBuildings: 10
+  newBuildingInterval: 25
+  maxBuildings: 8
   spawnRampPerMinute: 0.2
   stageSpawnRate:
-  - 0.5
   - 1
-  - 1.5
+  - 1
+  - 1
   tierSpawnRate:
-  - 1
-  - 1
-  - 1
+  - {x: 0.7, y: 1.1}
+  - {x: 0.8, y: 1.2}
+  - {x: 0.9, y: 1.3}
   maxHumans: 200
   groundSize: 8
 --- !u!4 &2138834649
@@ -9159,3 +9407,5 @@ SceneRoots:
   - {fileID: 2073485693}
   - {fileID: 1233729731}
   - {fileID: 46668667}
+  - {fileID: 1696912702}
+  - {fileID: 238131789}

@@ -1,7 +1,9 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using UnityEngine.XR.ARFoundation;
 
 namespace UI
 {
@@ -11,18 +13,29 @@ namespace UI
     {
         [SerializeField] private GameObject UIPanel;
 
+        [Header("Icons")]
+        [SerializeField] private Sprite victimIcon;
+        [SerializeField] private Sprite healthIcon;
+        [SerializeField] private Sprite manaIcon;
+        [SerializeField] private Sprite spellbookIcon;
+
         private Overseer _overseer;
         private PanelRenderer _panelRenderer;
         private VisualElement _root;
-        private Label _stageLabel;
-        private Label _infoLabel;
+        private Label _victimLabel;
+        private Label _healthLabel;
         private Label _resultLabel;
         private Label _manaLabel;
-        private VisualElement _manaFill;
         private VisualElement _spellButton;
         private VisualElement _spellList;
         private VisualElement _holdBar;
         private VisualElement _holdFill;
+        private VisualElement _endOverlay;
+        private Label _endMessage;
+        private VisualElement _playAgainButton;
+        private VisualElement _exitButton;
+        private VisualElement _pressedButton;
+        private Font _appliedFont;
         private readonly List<VisualElement> _spellItems = new List<VisualElement>();
         private bool _listOpen;
         private SpellCaster _spells;
@@ -58,27 +71,45 @@ namespace UI
         {
             _root = root;
 
-            _stageLabel = root.Q<Label>("StageLabel");
-            _infoLabel = root.Q<Label>("TechnologyLabel");
+            _victimLabel = root.Q<Label>("VictimLabel");
+            _healthLabel = root.Q<Label>("HealthLabel");
             _resultLabel = root.Q<Label>("ResultLabel");
             _manaLabel = root.Q<Label>("ManaLabel");
-            _manaFill = root.Q<VisualElement>("ManaFill");
             _spellButton = root.Q<VisualElement>("SpellButton");
             _spellList = root.Q<VisualElement>("SpellList");
             _holdBar = root.Q<VisualElement>("HoldBar");
             _holdFill = root.Q<VisualElement>("HoldFill");
+            _endOverlay = root.Q<VisualElement>("EndOverlay");
+            _endMessage = root.Q<Label>("EndMessage");
+            _playAgainButton = root.Q<VisualElement>("PlayAgainButton");
+            _exitButton = root.Q<VisualElement>("ExitButton");
+            _pressedButton = null;
+            _appliedFont = null;
 
-            if (_spellButton == null || _spellList == null || _manaFill == null || _holdFill == null)
+            if (_spellButton == null || _spellList == null || _holdFill == null || _endOverlay == null)
                 Debug.LogError("HUD: Main.uxml is missing required elements.");
 
-            // Only the spell button and its items take taps; everything else lets them through to the world
+            // Only buttons and spell entries take taps; everything else lets them through to the world
             foreach (VisualElement element in root.Query<VisualElement>().ToList())
                 element.pickingMode = PickingMode.Ignore;
 
             if (_spellButton != null) _spellButton.pickingMode = PickingMode.Position;
+            if (_playAgainButton != null) _playAgainButton.pickingMode = PickingMode.Position;
+            if (_exitButton != null) _exitButton.pickingMode = PickingMode.Position;
+
+            SetIcon(root, "VictimIcon", victimIcon);
+            SetIcon(root, "HealthIcon", healthIcon);
+            SetIcon(root, "ManaIcon", manaIcon);
+            SetIcon(root, "SpellButtonIcon", spellbookIcon);
 
             BuildSpellList();
             SetListOpen(false);
+        }
+
+        private static void SetIcon(VisualElement root, string elementName, Sprite sprite)
+        {
+            VisualElement element = root.Q<VisualElement>(elementName);
+            if (element != null && sprite != null) element.style.backgroundImage = new StyleBackground(sprite);
         }
 
         private void BuildSpellList()
@@ -155,10 +186,81 @@ namespace UI
             return _root.panel.Pick(panelPos);
         }
 
-        // True when a screen position is on the spell button or a spell entry
+        // True when a screen position is on a button or a spell entry
         public bool IsOverUI(Vector2 screen)
         {
             return PickAt(screen) != null;
+        }
+
+        // The font is inherited by every text in the tree; it is set on the Overseer
+        private void ApplyFont()
+        {
+            Font font = _overseer.UIFont;
+            if (font == null || font == _appliedFont) return;
+
+            _appliedFont = font;
+            _root.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(font));
+        }
+
+        private void UpdateEndPanel(Colony colony)
+        {
+            if (_endOverlay == null) return;
+
+            bool over = colony.GameOver;
+            if (over && !_endOverlay.ClassListContains("visible")) SetListOpen(false);
+            _endOverlay.EnableInClassList("visible", over);
+
+            if (over && _endMessage != null)
+            {
+                _endMessage.text = colony.State == Colony.Phase.Won
+                    ? "Congratulations! Your God has consumed the world!"
+                    : "Your God has been defeated...";
+            }
+        }
+
+        // End panel buttons act when the finger is lifted over the button it went down on
+        private void HandleEndButtons()
+        {
+            var pointer = Pointer.current;
+            if (pointer == null) return;
+
+            if (pointer.press.wasPressedThisFrame)
+            {
+                VisualElement hit = PickAt(pointer.position.ReadValue());
+                if (hit != null && (hit == _playAgainButton || hit == _exitButton))
+                {
+                    _pressedButton = hit;
+                    hit.AddToClassList("pressed");
+                }
+            }
+
+            if (_pressedButton == null || !pointer.press.wasReleasedThisFrame) return;
+
+            VisualElement button = _pressedButton;
+            _pressedButton = null;
+            button.RemoveFromClassList("pressed");
+            if (PickAt(pointer.position.ReadValue()) != button) return;
+
+            if (button == _playAgainButton) Restart();
+            else Quit();
+        }
+
+        private static void Restart()
+        {
+            // AR subsystems outlive scenes, so they are recreated around the load: the new session starts with no
+            // old surfaces, and in the Editor the simulated room (unloaded with the scene) is built again
+            LoaderUtility.Deinitialize();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            LoaderUtility.Initialize();
+        }
+
+        private static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private void HandleTap()
@@ -183,49 +285,44 @@ namespace UI
             // The spell list is built on the first UI load, which may happen before the Overseer exists
             if (_spells == null && _overseer.Spells != null) BuildSpellList();
 
-            HandleTap();
-
             EldritchGod god = _overseer.God;
             Colony colony = _overseer.Colony;
 
-            if (_stageLabel != null)
-            {
-                _stageLabel.text = god == null
-                    ? ""
-                    : $"Stage {Mathf.Min(god.Stage, god.FinalStage - 1)}   {god.Eaten}/{god.Required}";
-            }
+            ApplyFont();
+            UpdateEndPanel(colony);
+            if (colony.GameOver) HandleEndButtons();
+            else HandleTap();
 
-            if (_infoLabel != null)
-            {
-                if (god == null)
-                {
-                    _infoLabel.text = "";
-                }
-                else
-                {
-                    int seconds = Mathf.FloorToInt(colony.Elapsed);
-                    _infoLabel.text = $"HP {god.Health}/{god.MaxHealth}   {seconds / 60}:{seconds % 60:00}";
-                }
-            }
+            if (_victimLabel != null)
+                _victimLabel.text = god == null ? "0/0" : $"{god.Eaten}/{god.Required}";
+
+            if (_healthLabel != null)
+                _healthLabel.text = god == null ? "0/0" : $"{god.Health}/{god.MaxHealth}";
 
             if (_resultLabel != null)
             {
                 _resultLabel.text = colony.State switch
                 {
                     Colony.Phase.Waiting => "Tap a surface to summon your god",
-                    Colony.Phase.Won => "Your god has ascended!",
-                    Colony.Phase.Lost => "Your god has fallen",
                     _ => ""
                 };
             }
 
             if (_spells != null)
             {
-                if (_manaFill != null) _manaFill.style.width = Length.Percent(100f * _spells.Mana / _spells.MaxMana);
-                if (_manaLabel != null) _manaLabel.text = $"Mana {Mathf.FloorToInt(_spells.Mana)}/{Mathf.FloorToInt(_spells.MaxMana)}";
+                if (_manaLabel != null) _manaLabel.text = $"{Mathf.FloorToInt(_spells.Mana)}/{Mathf.FloorToInt(_spells.MaxMana)}";
 
                 for (int i = 0; i < _spellItems.Count; i++)
-                    _spellItems[i].EnableInClassList("unaffordable", _spells.Mana < _spells.Spells[i].manaCost);
+                {
+                    Spell spell = _spells.Spells[i];
+                    bool locked = !_spells.IsUnlocked(i);
+
+                    _spellItems[i].EnableInClassList("locked", locked);
+                    _spellItems[i].EnableInClassList("unaffordable", !locked && _spells.Mana < spell.manaCost);
+
+                    Label cost = _spellItems[i].Q<Label>(className: "spell-cost");
+                    if (cost != null) cost.text = locked ? "" : spell.manaCost.ToString();
+                }
             }
 
             SlingshotInput sling = _overseer.Slingshot;

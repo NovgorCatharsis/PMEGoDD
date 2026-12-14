@@ -21,6 +21,9 @@ public class GodLabel : MonoBehaviour
     {
         god = GetComponentInParent<EldritchGod>();
         text = GetComponent<TextMeshPro>();
+
+        Overseer overseer = Overseer.Instance;
+        if (overseer != null && overseer.WorldFont != null) text.font = overseer.WorldFont;
     }
 
     private void Update()

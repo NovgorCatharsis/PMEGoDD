@@ -11,6 +11,7 @@ public class SlingshotInput : MonoBehaviour
     [SerializeField] private float holdTime = 0.25f;
     [SerializeField] private float tapMaxDragPixels = 30f;
     [SerializeField] private float killRadius = 0.05f;
+    [SerializeField] private float tapDamage = 20f;
 
     [Header("Capture")]
     [SerializeField] private float captureRadius = 0.08f;
@@ -152,7 +153,7 @@ public class SlingshotInput : MonoBehaviour
         {
             Human h = humans[i];
             if (h.Current == Human.State.Captured || h.IsFriendly) continue;
-            if (FlatSqr(h.transform.position - point) <= sqr) h.Kill();
+            if (FlatSqr(h.transform.position - point) <= sqr) h.TakeDamage(tapDamage, true);
         }
     }
 
@@ -256,6 +257,7 @@ public class SlingshotInput : MonoBehaviour
         {
             Vector3 spread = Random.insideUnitSphere * (launchSpread * velocity.magnitude);
             h.Launch(velocity + spread);
+            if (!h.IsFriendly) SoundManager.Play(Sfx.Launch, h.transform);
         }
 
         captured.Clear();

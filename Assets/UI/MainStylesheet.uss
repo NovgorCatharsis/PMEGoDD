@@ -1,6 +1,6 @@
-/* Laid out for a 1080x1920 portrait reference resolution (see PanelSettings). */
-:root {
-}
+/* Reference layout: 1080x1920 portrait. PanelSettings scales it with a width/height blend, so the same
+   sizes stay reasonable on other phone shapes and in a free-aspect window.
+   One scale for everything: 80px icons, 40px text, 16px gaps, 36px screen margins. */
 
 .top {
     flex-direction: row;
@@ -15,10 +15,9 @@
 
 .left {
     align-items: flex-start;
-}
-
-.right {
-    align-items: flex-end;
+    flex-shrink: 0;
+    width: 96px;
+    height: 96px;
 }
 
 .center {
@@ -32,13 +31,20 @@
     padding-bottom: 160px;
 }
 
-.labels {
-    font-size: 44px;
+/* Shared pieces */
+.icon {
+    width: 80px;
+    height: 80px;
+    -unity-background-scale-mode: scale-to-fit;
+    flex-shrink: 0;
+}
+
+.text {
+    font-size: 40px;
     color: rgb(255, 255, 255);
-    -unity-text-align: upper-right;
-    -unity-text-outline-width: 1px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 4px;
     -unity-text-outline-color: rgb(0, 0, 0);
-    margin-top: 8px;
 }
 
 .result {
@@ -48,60 +54,55 @@
     white-space: normal;
 }
 
-/* Mana */
-.mana-bar {
-    width: 400px;
-    height: 64px;
-    background-color: rgba(10, 15, 40, 0.75);
-    border-radius: 12px;
-    border-width: 3px;
-    border-color: rgb(120, 160, 255);
-    overflow: hidden;
-    justify-content: center;
+/* Victims / health / mana: icon on the left, x/y on the right */
+.stats {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
 }
 
-.mana-fill {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 100%;
-    background-color: rgb(60, 110, 235);
+.stat {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 20px;
 }
 
-.mana-label {
-    font-size: 36px;
-    color: white;
-    -unity-text-align: middle-center;
-    -unity-text-outline-width: 1px;
-    -unity-text-outline-color: rgb(0, 0, 0);
+.stat .text {
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-left: 8px;
+    -unity-text-align: middle-left;
 }
 
-/* Spell list */
+/* Spell book button and list: no background, the icons carry it */
 .spell-button {
-    width: 300px;
-    height: 110px;
-    background-color: rgba(40, 20, 70, 0.85);
+    width: 96px;
+    height: 96px;
+    justify-content: center;
+    align-items: center;
     border-radius: 16px;
     border-width: 3px;
-    border-color: rgb(190, 150, 255);
-    justify-content: center;
+    border-color: rgba(255, 220, 90, 0);
 }
 
 .spell-button.open {
     border-color: rgb(255, 220, 90);
 }
 
-.spell-button-label {
-    font-size: 44px;
-    color: white;
-    -unity-text-align: middle-center;
+.spell-button .icon {
+    width: 80px;
+    height: 80px;
 }
 
+/* Floats under the button so an open list never squeezes the stats row */
 .spell-list {
     display: none;
+    position: absolute;
+    left: 0;
+    top: 112px;
     flex-direction: column;
-    margin-top: 12px;
 }
 
 .spell-list.open {
@@ -111,19 +112,16 @@
 .spell-item {
     flex-direction: row;
     align-items: center;
-    width: 420px;
-    height: 120px;
-    margin-bottom: 10px;
-    padding: 0 14px;
-    background-color: rgba(25, 15, 45, 0.85);
+    height: 96px;
+    margin-bottom: 16px;
+    padding: 0 16px 0 8px;
     border-radius: 16px;
     border-width: 3px;
-    border-color: rgba(190, 150, 255, 0.5);
+    border-color: rgba(255, 220, 90, 0);
 }
 
 .spell-item.selected {
     border-color: rgb(255, 220, 90);
-    background-color: rgba(80, 55, 20, 0.9);
 }
 
 .spell-item.unaffordable {
@@ -131,23 +129,28 @@
 }
 
 .spell-icon {
-    width: 88px;
-    height: 88px;
-    border-radius: 14px;
-    margin-right: 18px;
+    width: 80px;
+    height: 80px;
+    margin-right: 16px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 .spell-name {
-    font-size: 38px;
+    font-size: 40px;
     color: white;
+    -unity-font-style: bold;
     -unity-text-align: middle-left;
-    flex-grow: 1;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+    margin-right: 24px;
 }
 
 .spell-cost {
-    font-size: 36px;
-    color: rgb(130, 180, 255);
+    font-size: 40px;
+    color: rgb(130, 200, 255);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 4px;
+    -unity-text-outline-color: rgb(0, 0, 0);
 }
 
 /* Slingshot hold timer */
@@ -170,4 +173,78 @@
     height: 100%;
     width: 0;
     background-color: rgb(255, 140, 40);
+}
+
+/* Not unlocked yet: dimmed, without a cost */
+.spell-item.locked {
+    opacity: 0.35;
+}
+
+/* Game over: a tall gray card in the middle of the screen, everything on it stacked */
+.end-overlay {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+}
+
+.end-overlay.visible {
+    display: flex;
+}
+
+.end-panel {
+    width: 84%;
+    max-width: 880px;
+    min-height: 960px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 64px 28px;
+    background-color: rgba(92, 92, 100, 0.96);
+    border-radius: 48px;
+    border-width: 3px;
+    border-color: white;
+}
+
+.end-message {
+    width: 100%;
+    font-size: 52px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 80px;
+}
+
+.end-button {
+    width: 90%;
+    max-width: 480px;
+    height: 144px;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    margin-top: 32px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border-radius: 24px;
+    border-width: 3px;
+    border-color: white;
+}
+
+.end-button.pressed {
+    border-color: rgb(255, 220, 90);
+    scale: 0.96 0.96;
+}
+
+.end-button .text {
+    font-size: 52px;
+}
+
+#PlayAgainButton .text {
+    color: rgb(95, 230, 80);
+}
+
+#ExitButton .text {
+    color: rgb(255, 80, 70);
 }
